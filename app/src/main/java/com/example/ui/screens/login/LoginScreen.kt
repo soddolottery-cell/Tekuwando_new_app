@@ -453,7 +453,7 @@ fun LoginScreen(
                     ) {
                         Checkbox(
                             checked = state.rememberSession,
-                            onCheckedChange = viewModel::onRememberSessionChange,
+                            onCheckedChange = null,
                             colors = CheckboxDefaults.colors(
                                 checkedColor = if (colors.isDark) gold else navy,
                                 checkmarkColor = if (colors.isDark) navy else PureWhite,
