@@ -192,6 +192,9 @@ class MainActivity : ComponentActivity() {
                                             onOpenPasswordRecovery = { currentScreen = UnauthScreen.PASSWORD_RECOVERY },
                                             onToggleLanguage = {
                                                 scope.launch { appContainer.sessionManager.setLanguageCode(language.next().code) }
+                                            },
+                                            onSelectLanguage = { selected ->
+                                                scope.launch { appContainer.sessionManager.setLanguageCode(selected.code) }
                                             }
                                         )
                                     }
