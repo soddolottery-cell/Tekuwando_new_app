@@ -50,6 +50,8 @@ android {
       signingConfig = signingConfigs.getByName("release")
     }
     debug {
+      // Install as a separate recovery/test app so the existing installation and its data remain untouched.
+      applicationIdSuffix = ".recovery"
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
