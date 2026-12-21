@@ -64,6 +64,7 @@ import com.example.core.i18n.AcademyLanguage
 import com.example.core.i18n.AcademyThemeMode
 import com.example.core.i18n.LocalAcademyText
 import com.example.ui.components.AcademyLogoBadge
+import com.example.ui.components.AppUpdateDialog
 import com.example.ui.navigation.AuthenticatedShell
 import com.example.ui.screens.login.LoginScreen
 import com.example.ui.screens.login.LoginViewModel
@@ -223,6 +224,7 @@ class MainActivity : ComponentActivity() {
                         }
                     }
                 }
+                AppUpdateDialog()
             }
         }
     }
