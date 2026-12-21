@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">ብሩክ ቴኳንዶ</string>
+    <string name="academy_full_name">ብሩክ ቴኳንዶ አካዳሚ</string>
+    <string name="academy_tagline">ዲሲፕሊን • ክብር • ልቀት</string>
+    <string name="password_label">የይለፍ ቃል</string>
+    <string name="sign_in">ግባ</string>
+    <string name="signing_in">በማረጋገጥ ላይ…</string>
+    <string name="nav_home">መነሻ</string>
+    <string name="nav_attendance">ክትትል</string>
+    <string name="nav_fees">ክፍያ</string>
+    <string name="nav_exams">ፈተናዎች</string>
+    <string name="nav_profile">መገለጫ</string>
+    <string name="monthly_fee_title">ወርሃዊ ክፍያ</string>
+    <string name="belt_rank_title">የቀበቶ ደረጃ</string>
+    <string name="announcements_title">ማስታወቂያዎች</string>
+    <string name="achievements_title">ስኬቶች እና ሰርተፊኬቶች</string>
+    <string name="language_label">ቋንቋ</string>
+</resources>

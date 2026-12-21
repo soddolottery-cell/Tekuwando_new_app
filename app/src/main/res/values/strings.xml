@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Biruk Taekwondo</string>
+    <string name="academy_full_name">BIRUK TAEKWONDO ACADEMY</string>
+    <string name="academy_tagline">Discipline • Honor • Excellence</string>
+    <string name="password_label">Password</string>
+    <string name="sign_in">Sign In</string>
+    <string name="signing_in">Authenticating…</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_attendance">Attendance</string>
+    <string name="nav_fees">Fees</string>
+    <string name="nav_exams">Exams</string>
+    <string name="nav_profile">Profile</string>
+    <string name="monthly_fee_title">Monthly Fee</string>
+    <string name="belt_rank_title">Belt Rank</string>
+    <string name="announcements_title">Announcements</string>
+    <string name="achievements_title">Achievements &amp; Certificates</string>
+    <string name="language_label">Language</string>
+</resources>

@@ -1,0 +1,6 @@
+{
+  "name": "Biruk Taekwondo",
+  "description": "Mobile-first academy management application for Biruk Taekwondo Academy featuring admin authentication, dashboard analytics, student directory, registration, student profiles, fee settings, and Ethiopian calendar support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
