@@ -77,6 +77,10 @@ interface AcademyRepository {
         return ApiResult.Error("Student portal not configured in repository.")
     }
 
+    suspend fun getStudentPhoto(): ApiResult<String> {
+        return ApiResult.Error("Student photo retrieval not configured in repository.")
+    }
+
     suspend fun getParentPortal(): ApiResult<ParentPortalData> {
         return ApiResult.Error(
             "Parent-child portal endpoints (GET /parent/me) are not yet enabled on the academy Cloudflare Worker API.",
@@ -509,6 +513,41 @@ class BirukAcademyRepository(
         )?.let { return it }
         return execute(call = { apiService.getStudentMe() }) { raw ->
             PortalJsonParsers.parseStudentPortalData(raw)
+        }
+    }
+
+    override suspend fun getStudentPhoto(): ApiResult<String> {
+        requirePermission<String>(
+            allowed = { it.isStudent },
+            deniedMessage = "Access denied. Only student accounts can retrieve their passport photo."
+        )?.let { return it }
+        return try {
+            val response = apiService.getStudentPhoto()
+            if (response.isSuccessful) {
+                val body = response.body()
+                    ?: return ApiResult.Error("The academy server returned an empty passport photo.")
+                val mimeType = response.headers()["Content-Type"]
+                    ?.substringBefore(";")?.trim()?.takeIf { it.startsWith("image/") }
+                    ?: "image/jpeg"
+                val bytes = body.bytes()
+                if (bytes.isEmpty()) {
+                    ApiResult.Error("The saved passport photo is empty.")
+                } else {
+                    val encoded = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                    ApiResult.Success("data:$mimeType;base64,$encoded")
+                }
+            } else {
+                val isUnauthorized = response.code() == 401
+                if (isUnauthorized) sessionManager.onTokenExpired()
+                val message = JsonParsers.extractErrorMessage(response.errorBody()?.string(), response.code())
+                ApiResult.Error(message, statusCode = response.code(), isUnauthorized = isUnauthorized)
+            }
+        } catch (e: SocketTimeoutException) {
+            ApiResult.Error("Request timed out while loading your passport photo.")
+        } catch (e: IOException) {
+            ApiResult.Error("Unable to load your passport photo. Check your internet connection.")
+        } catch (e: Exception) {
+            ApiResult.Error(e.message ?: "Unable to load your passport photo.")
         }
     }
 
