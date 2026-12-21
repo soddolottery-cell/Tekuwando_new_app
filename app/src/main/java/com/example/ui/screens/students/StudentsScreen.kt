@@ -70,6 +70,7 @@ import java.util.Locale
 import coil.compose.AsyncImage
 import com.example.core.network.Student
 import com.example.core.network.StudentStatus
+import com.example.core.network.JsonParsers
 import com.example.ui.components.AcademyOfflineBanner
 import com.example.ui.components.EmptyStateCard
 import com.example.ui.components.ErrorStateCard
@@ -437,7 +438,7 @@ private fun StudentDirectoryRow(
     }
     val belt = student.belt.trim().ifBlank { "Belt not assigned" }
     val beltColor = beltColorFor(belt)
-    val photo = student.photoUrl.trim()
+    val photo = JsonParsers.normalizePhotoUrl(student.photoUrl)
 
     Row(
         modifier = Modifier.fillMaxWidth()
