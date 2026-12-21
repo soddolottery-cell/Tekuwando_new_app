@@ -65,6 +65,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.text.NumberFormat
+import java.util.Locale
 import coil.compose.AsyncImage
 import com.example.core.network.Student
 import com.example.core.network.StudentStatus
@@ -125,7 +127,7 @@ fun StudentsScreen(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "${state.totalMatching.toString().reversed().chunked(3).joinToString(",").reversed()} students",
+                            text = "${NumberFormat.getIntegerInstance(Locale.US).format(state.totalMatching)} students",
                             color = DirectorySecondary,
                             style = MaterialTheme.typography.labelMedium
                         )
@@ -452,17 +454,17 @@ private fun StudentDirectoryRow(
             contentAlignment = Alignment.Center
         ) {
             if (photo.isNotBlank()) {
-                AsyncImage(
-                    model = photo,
-                    contentDescription = "${student.fullName} profile photo",
-                    modifier = Modifier.fillMaxSize().clip(CircleShape)
-                )
                 Text(
                     text = initials,
                     color = avatarColors.second,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
                     modifier = Modifier.align(Alignment.Center)
+                )
+                AsyncImage(
+                    model = photo,
+                    contentDescription = "${student.fullName} profile photo",
+                    modifier = Modifier.fillMaxSize().clip(CircleShape)
                 )
             } else {
                 Text(text = initials, color = avatarColors.second, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
