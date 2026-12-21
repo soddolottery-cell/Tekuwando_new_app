@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.biruktaekwondo.btaqmx"
     minSdk = 24
     targetSdk = 36
-    versionCode = 2
-    versionName = "1.1"
+    versionCode = 3
+    versionName = "1.2"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -42,6 +42,8 @@ android {
 
   buildTypes {
     release {
+      // Stable new package identity for the permanently signed official app.
+      applicationIdSuffix = ".official"
       isCrunchPngs = false
       isMinifyEnabled = false
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
