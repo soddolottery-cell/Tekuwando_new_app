@@ -28,6 +28,10 @@ interface BirukApiService {
     @GET("student/me")
     suspend fun getStudentMe(): Response<ResponseBody>
 
+    // Authenticated binary passport photo saved through Telegram.
+    @GET("student/me/photo")
+    suspend fun getStudentPhoto(): Response<ResponseBody>
+
     @GET("student/payment-recipient")
     suspend fun lookupPaymentRecipient(
         @Query("studentId") studentId: String,
