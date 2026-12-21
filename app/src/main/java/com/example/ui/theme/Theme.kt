@@ -27,10 +27,10 @@ private val BirukLightColorScheme = lightColorScheme(
     onSecondary = NavyDeep,
     secondaryContainer = GoldContainer,
     onSecondaryContainer = NavyDeep,
-    tertiary = NavyElevated,
+    tertiary = BrandRed,
     onTertiary = PureWhite,
-    tertiaryContainer = InfoContainer,
-    onTertiaryContainer = InfoBlue,
+    tertiaryContainer = RedContainer,
+    onTertiaryContainer = ErrorRed,
     background = SoftPorcelain,
     onBackground = SlateDark,
     surface = PureWhite,
@@ -54,10 +54,10 @@ private val BirukDarkColorScheme = darkColorScheme(
     onSecondary = NavyDeep,
     secondaryContainer = DarkGoldContainer,
     onSecondaryContainer = GoldBright,
-    tertiary = DarkInfoFg,
-    onTertiary = NavyDeep,
-    tertiaryContainer = DarkInfoContainer,
-    onTertiaryContainer = DarkInfoFg,
+    tertiary = BrandRed,
+    onTertiary = PureWhite,
+    tertiaryContainer = DarkErrorContainer,
+    onTertiaryContainer = DarkErrorFg,
     background = DarkBackground,
     onBackground = DarkTextPrimary,
     surface = DarkSurface,
@@ -104,9 +104,9 @@ data class AcademySpacing(
     val lg: Dp = 16.dp,
     val xl: Dp = 20.dp,
     val xxl: Dp = 24.dp,
-    val screenHorizontal: Dp = 16.dp,
-    val sectionGap: Dp = 18.dp,
-    val cardPadding: Dp = 16.dp
+    val screenHorizontal: Dp = 20.dp,
+    val sectionGap: Dp = 20.dp,
+    val cardPadding: Dp = 20.dp
 )
 
 private val LightAcademyColors = AcademyExtendedColors(
@@ -168,9 +168,9 @@ object AcademyTheme {
 
 val BirukShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
 
