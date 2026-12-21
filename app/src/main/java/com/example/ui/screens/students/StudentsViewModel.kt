@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.text.Normalizer
+import java.util.Locale
 
 enum class StudentStatusFilter(val label: String, val status: StudentStatus?) {
     ALL("All", null),
@@ -179,14 +181,30 @@ class StudentsViewModel(
 
     private fun applyLocalFilterAndPagination(source: List<Student>, page: Int) {
         val state = _uiState.value
-        val q = state.searchQuery.trim().lowercase()
+        val q = normalizeStudentSearchText(state.searchQuery)
+        val phoneQuery = state.searchQuery.filter(Char::isDigit)
         val filtered = source.filter { student ->
             val matchesStatus = state.statusFilter.status == null || student.status == state.statusFilter.status
+            val matchesPhone = phoneQuery.isNotBlank() &&
+                student.phone.filter(Char::isDigit).contains(phoneQuery)
             val matchesQuery = q.isBlank() ||
-                student.fullName.lowercase().contains(q) ||
-                student.studentId.lowercase().contains(q) ||
-                student.phone.lowercase().contains(q)
+                normalizeStudentSearchText(student.fullName).contains(q) ||
+                normalizeStudentSearchText(student.studentId).contains(q) ||
+                matchesPhone
             matchesStatus && matchesQuery
+        }.let { matches ->
+            if (q.isBlank()) matches else matches.sortedBy { student ->
+                val name = normalizeStudentSearchText(student.fullName)
+                val id = normalizeStudentSearchText(student.studentId)
+                val phone = student.phone.filter(Char::isDigit)
+                when {
+                    id == q -> 0
+                    phoneQuery.isNotBlank() && phone == phoneQuery -> 1
+                    name == q -> 2
+                    name.startsWith(q) -> 3
+                    else -> 4
+                }
+            }
         }
 
         val totalPages = ((filtered.size + PAGE_SIZE - 1) / PAGE_SIZE).coerceAtLeast(1)
@@ -207,6 +225,11 @@ class StudentsViewModel(
             )
         }
     }
+
+    private fun normalizeStudentSearchText(value: String): String =
+        Normalizer.normalize(value, Normalizer.Form.NFKC)
+            .lowercase(Locale.ROOT)
+            .filterNot(Char::isWhitespace)
 
     class Factory(
         private val repository: AcademyRepository,
