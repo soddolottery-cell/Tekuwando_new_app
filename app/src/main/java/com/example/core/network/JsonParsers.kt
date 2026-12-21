@@ -11,19 +11,36 @@ object JsonParsers {
             val parsed = runCatching {
                 val json = JSONObject(trimmed)
                 val nestedErrObj = json.optJSONObject("error") ?: json.optJSONObject("details")
-                val primary = nestedErrObj?.firstNonBlank("message", "error", "detail", "reason")
-                    ?: json.firstNonBlank("error", "message", "errorMessage", "detail", "details", "reason", "msg")
+                val primary = nestedErrObj?.firstNonBlank(
+                    "message", "error", "detail", "reason"
+                ) ?: json.firstNonBlank(
+                    "error", "message", "errorMessage", "detail", "details", "reason", "msg"
+                )?.takeIf { !it.startsWith("{") }
+
+                // Surface the sanitized Firebase diagnostic code returned by the Worker.
+                val firebaseCode = nestedErrObj?.firstNonBlank(
+                    "firebaseErrorCode", "firebase_error_code", "errorCode", "error_code", "code"
+                ) ?: json.firstNonBlank(
+                    "firebaseErrorCode", "firebase_error_code", "errorCode", "error_code"
+                )
+                val extra = firebaseCode
+                    ?: nestedErrObj?.firstNonBlank("details", "hint")
+                    ?: json.firstNonBlank("details", "detail", "reason", "hint", "code")
                         ?.takeIf { !it.startsWith("{") }
-                val extra = json.firstNonBlank("details", "detail", "reason", "message", "hint", "code")
-                    ?.takeIf { !it.startsWith("{") && !primary.isNullOrBlank() && !primary.contains(it, ignoreCase = true) }
                 if (!primary.isNullOrBlank()) {
-                    return if (extra != null) "$primary ($extra)" else primary
+                    return if (!extra.isNullOrBlank() && !primary.contains(extra, ignoreCase = true)) {
+                        "$primary ($extra)"
+                    } else {
+                        primary
+                    }
                 }
+                if (!firebaseCode.isNullOrBlank()) return "Firebase authentication failed: $firebaseCode"
+
                 val errorsArr = json.optJSONArray("errors")
                 if (errorsArr != null && errorsArr.length() > 0) {
                     val first = errorsArr.opt(0)
                     if (first is JSONObject) {
-                        val nestedMsg = first.firstNonBlank("message", "error", "msg")
+                        val nestedMsg = first.firstNonBlank("message", "error", "msg", "firebaseErrorCode", "code")
                         if (!nestedMsg.isNullOrBlank()) return nestedMsg
                     } else if (first is String && first.isNotBlank()) {
                         return first
