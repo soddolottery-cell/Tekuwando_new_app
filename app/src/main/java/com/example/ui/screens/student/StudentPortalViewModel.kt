@@ -507,7 +507,15 @@ class StudentPortalViewModel(
                     val serverAccounts = rawPortal.activeBankAccounts.ifEmpty {
                         fetchedBankSettings?.activeBankAccounts.orEmpty()
                     }
+                    // Telegram photos are stored behind an authenticated binary endpoint.
+                    // Fetch with the existing student session, then expose a data URI to Coil.
+                    val telegramPhotoResult = repository.getStudentPhoto()
+                    val telegramPhotoUrl = (telegramPhotoResult as? ApiResult.Success)?.data.orEmpty()
                     val data = rawPortal.copy(
+                        student = rawPortal.student.copy(
+                            photoUrl = telegramPhotoUrl.ifBlank { rawPortal.student.photoUrl }
+                        ),
+                        profilePhotoUrl = telegramPhotoUrl.ifBlank { rawPortal.profilePhotoUrl },
                         bankName = serverBankName.ifBlank { cachedBank?.bankName.orEmpty() },
                         bankAccountNumber = serverBankNum.ifBlank { cachedBank?.bankAccountNumber.orEmpty() },
                         bankAccountHolder = serverBankHolder.ifBlank { cachedBank?.bankAccountHolder.orEmpty() },
