@@ -172,6 +172,9 @@ class MainActivity : ComponentActivity() {
                                             },
                                             onToggleLanguage = {
                                                 scope.launch { appContainer.sessionManager.setLanguageCode(language.next().code) }
+                                            },
+                                            onSelectLanguage = { selected ->
+                                                scope.launch { appContainer.sessionManager.setLanguageCode(selected.code) }
                                             }
                                         )
                                     }
