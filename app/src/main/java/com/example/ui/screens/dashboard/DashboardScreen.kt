@@ -62,7 +62,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.core.i18n.LocalAcademyText
 import com.example.ui.components.AcademyDashboardSkeleton
 import com.example.ui.components.AcademyLogoBadge
 import com.example.ui.components.AcademyOfflineBanner
@@ -100,7 +99,6 @@ fun DashboardScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val colors = AcademyTheme.colors
-    val text = LocalAcademyText.current
     var showTools by remember { mutableStateOf(false) }
 
     val shortcuts = buildList {
@@ -270,19 +268,19 @@ fun DashboardScreen(
                             val hasPaymentPermission = state.permissions.canReviewPayments
                             val appCount = state.pendingApplicationsCount
                             val paymentCount = state.pendingPaymentsCount
-                            if (hasApplicationPermission && appCount != null) {
+                            if (hasApplicationPermission && appCount != null && appCount > 0) {
                                 PendingTaskRow("Student applications", appCount, Icons.Default.HowToReg, onNavigateToApplications)
                             }
-                            if (hasPaymentPermission && paymentCount != null) {
+                            if (hasPaymentPermission && paymentCount != null && paymentCount > 0) {
                                 PendingTaskRow("Payment receipts", paymentCount, Icons.AutoMirrored.Filled.ReceiptLong, onNavigateToPaymentReview)
                             }
-                            if ((!hasApplicationPermission || appCount == null) && (!hasPaymentPermission || paymentCount == null)) {
-                                if (hasApplicationPermission || hasPaymentPermission) {
-                                    Text("Pending items are temporarily unavailable.", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
-                                } else {
-                                    Text("No pending work for this role.", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
-                                }
-                            } else if ((!hasApplicationPermission || appCount == 0) && (!hasPaymentPermission || paymentCount == 0)) {
+                            val hasUnavailableCount =
+                                (hasApplicationPermission && appCount == null) ||
+                                (hasPaymentPermission && paymentCount == null)
+                            val hasPendingCount = (appCount ?: 0) > 0 || (paymentCount ?: 0) > 0
+                            if (hasUnavailableCount) {
+                                Text("Some pending items are temporarily unavailable.", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
+                            } else if (!hasPendingCount) {
                                 Text("You're all caught up", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
                             }
                         }
@@ -342,7 +340,11 @@ fun DashboardScreen(
 
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            DashboardSectionHeader("Recent activity", action = "View all", onAction = onNavigateToReports)
+                            DashboardSectionHeader(
+                                "Recent activity",
+                                action = if (state.permissions.canViewReports) "View all" else null,
+                                onAction = if (state.permissions.canViewReports) onNavigateToReports else null
+                            )
                             val recent = state.recentActivities.take(3)
                             if (recent.isEmpty()) {
                                 Text("No recent activity available.", style = MaterialTheme.typography.bodySmall, color = colors.textSecondary)
