@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -64,9 +65,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -84,6 +88,7 @@ import com.example.ui.components.AcademyLogoBadge
 import com.example.ui.components.AcademyModalBottomSheet
 import com.example.ui.components.AcademyNavigationRow
 import com.example.ui.components.AcademySurfaceCard
+import com.example.ui.theme.AcademyBrandRed
 import com.example.ui.theme.AcademyError
 import com.example.ui.theme.AcademyGoldPrimary
 import com.example.ui.theme.AcademyGoldSecondary
@@ -413,6 +418,62 @@ fun LoginScreen(
                                     color = statusFg
                                 )
                             }
+                        }
+                    }
+
+                    // Premium academy hero artwork, reused from the onboarding experience.
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(132.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.img_dojang_hero_1795080459651),
+                            contentDescription = "Taekwondo training at Biruk Taekwondo Academy",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            AcademyNavyPrimary.copy(alpha = 0.96f),
+                                            AcademyNavyPrimary.copy(alpha = 0.68f),
+                                            AcademyNavyPrimary.copy(alpha = 0.18f)
+                                        )
+                                    )
+                                )
+                        )
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.CenterStart)
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)
+                        ) {
+                            Surface(
+                                color = AcademyBrandRed,
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Text(
+                                    text = "BIRUK TAEKWONDO",
+                                    color = PureWhite,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.8.sp
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
+                            Text(
+                                text = "Discipline. Progress. Excellence.",
+                                color = PureWhite,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            )
                         }
                     }
 
