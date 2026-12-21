@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -90,6 +91,7 @@ private val DirectoryGrayBg = Color(0xFFF2F4F7)
 private val DirectoryRed = Color(0xFFB42318)
 private val DirectoryRedBg = Color(0xFFFEF3F2)
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentsScreen(
     viewModel: StudentsViewModel,
