@@ -45,6 +45,7 @@ import com.example.R
 import com.example.core.i18n.LocalAcademyText
 import com.example.core.network.AcademyAnalyticsSummary
 import com.example.core.network.AcademyRole
+import com.example.core.network.AnnouncementTimeUtils
 import com.example.ui.components.AcademyDonutChart
 import com.example.ui.components.AcademyLogoBadge
 import com.example.ui.components.ChartSlice
@@ -52,10 +53,8 @@ import com.example.ui.components.formatCurrency
 import com.example.ui.theme.AcademyTheme
 import com.example.ui.theme.GoldBright
 import com.example.ui.theme.GoldPrimary
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NavyDeep
 import com.example.ui.theme.NavyElevated
-import com.example.ui.theme.NavySurface
 import com.example.ui.theme.PureWhite
 
 internal data class QuickActionSpec(
@@ -131,7 +130,7 @@ internal fun DashboardRoleHeroCard(
                     .matchParentSize()
                     .background(
                         Brush.horizontalGradient(
-                            listOf(NavyDeep.copy(alpha = 0.94f), NavySurface.copy(alpha = 0.65f))
+                            listOf(NavyDeep.copy(alpha = 0.94f), NavyElevated.copy(alpha = 0.72f))
                         )
                     )
             )
@@ -175,8 +174,8 @@ internal fun DashboardRoleHeroCard(
                         Text(
                             text = "${state.activeStudents}/${state.totalStudents} Active",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum"
                             ),
                             color = GoldBright,
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
@@ -383,8 +382,8 @@ private fun LiveApprovalRow(
             Text(
                 text = badgeText,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum"
                 ),
                 color = badgeFg,
                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
@@ -468,9 +467,9 @@ internal fun RecentActivitiesCard(
                         }
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = activity.timestamp.take(10),
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
-                            color = colors.brandHeading
+                            text = AnnouncementTimeUtils.formatReadableDate(activity.timestamp),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            color = colors.textSecondary
                         )
                     }
                     if (idx < activities.lastIndex) {
@@ -546,8 +545,8 @@ internal fun AcademyAnalyticsCard(
                             Text(
                                 text = analytics.maleStudents.toString(),
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = JetBrainsMonoFontFamily,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.brandHeading
                             )
@@ -559,8 +558,8 @@ internal fun AcademyAnalyticsCard(
                             Text(
                                 text = analytics.femaleStudents.toString(),
                                 style = MaterialTheme.typography.titleMedium.copy(
-                                    fontFamily = JetBrainsMonoFontFamily,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
                                 ),
                                 color = colors.goldChipFg
                             )
@@ -588,8 +587,8 @@ internal fun AcademyAnalyticsCard(
                                 Text(
                                     text = stat.count.toString(),
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
                                     ),
                                     color = colors.brandHeading
                                 )

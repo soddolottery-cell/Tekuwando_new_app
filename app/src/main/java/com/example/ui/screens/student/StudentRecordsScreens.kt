@@ -62,7 +62,7 @@ fun LiveAnnouncementHeaderBanner(
 ) {
     Surface(
         color = NavyDeep,
-        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.5f)),
+        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.28f)),
         shadowElevation = 0.dp,
         modifier = modifier
             .fillMaxWidth()
@@ -72,7 +72,7 @@ fun LiveAnnouncementHeaderBanner(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Brush.linearGradient(colors = listOf(NavyDeep, NavySurface)))
+                .background(Brush.linearGradient(colors = listOf(NavyElevated, NavyDeep)))
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -201,17 +201,17 @@ fun StudentAnnouncementsScreen(
             ) {
                 item {
                     Card(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(containerColor = NavyDeep),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.4f)),
+                        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.28f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Brush.linearGradient(colors = listOf(NavyDeep, NavySurface)))
-                                .padding(16.dp),
+                                .background(Brush.linearGradient(colors = listOf(NavyElevated, NavyDeep)))
+                                .padding(18.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {

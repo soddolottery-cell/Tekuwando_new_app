@@ -41,9 +41,9 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.UploadFile
@@ -249,7 +249,6 @@ fun SettingsScreen(
                             Text(
                                 text = session.resolvedRole().apiLabel,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontFamily = JetBrainsMonoFontFamily,
                                     fontWeight = FontWeight.Bold
                                 ),
                                 color = colors.goldChipFg,
@@ -265,7 +264,7 @@ fun SettingsScreen(
                 val operations = buildList<Triple<String, Pair<androidx.compose.ui.graphics.vector.ImageVector, String>, () -> Unit>> {
                     if (state.permissions.canReviewApplications) add(Triple("settings_open_applications", Icons.Default.HowToReg to "Applications Queue", onOpenApplications))
                     if (state.permissions.canReviewPayments) add(Triple("settings_open_payments", Icons.Default.ReceiptLong to "Payment Verification", onOpenPaymentReview))
-                    if (state.permissions.canManageExams) add(Triple("settings_open_exams", Icons.Default.Quiz to "Online Exams", onOpenAdminExams))
+                    if (state.permissions.canManageExams) add(Triple("settings_open_exams", Icons.Default.School to "Online Exams", onOpenAdminExams))
                     if (state.permissions.canRecordAttendance) add(Triple("settings_open_attendance", Icons.Default.FactCheck to "Attendance", onOpenAttendanceMgmt))
                     if (state.permissions.canManageBelts) add(Triple("settings_open_belts", Icons.Default.MilitaryTech to "Belt Promotions", onOpenBeltMgmt))
                     if (state.permissions.canManageSchedule || state.permissions.canRecordAttendance) {

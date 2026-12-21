@@ -37,9 +37,9 @@ import androidx.compose.material.icons.filled.Grading
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Publish
-import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -387,7 +387,7 @@ fun AdminExamsScreen(
                                     EmptyStateCard(
                                         title = "No Online Exams Yet",
                                         subtitle = "Tap + to create a Taekwondo theory or belt grading examination.",
-                                        icon = Icons.Default.Quiz,
+                                        icon = Icons.Default.School,
                                         actionLabel = "Create Exam",
                                         onAction = { showCreateExamDialog = true }
                                     )
@@ -572,7 +572,7 @@ private fun AdminExamManagementCard(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         border = BorderStroke(1.dp, colors.divider),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize()
@@ -762,7 +762,7 @@ private fun AdminExamMonitoringSummaryCard(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.45f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize()
@@ -889,8 +889,8 @@ private fun StatChip(label: String, value: String, modifier: Modifier = Modifier
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum"
                 ),
                 color = colors.brandHeading
             )
@@ -918,7 +918,7 @@ private fun AdminAttemptGradingCard(
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         border = BorderStroke(1.dp, colors.divider),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth().testTag("admin_attempt_card_${attempt.attemptId}")
     ) {
         Column(
@@ -1035,7 +1035,7 @@ private fun AdminSendNotificationCard(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         border = BorderStroke(1.dp, colors.divider),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(

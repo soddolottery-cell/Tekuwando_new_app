@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.GroupAdd
@@ -56,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -209,33 +211,58 @@ fun StudentFeeStatusScreen(
                         SuccessBanner(message = form.submitSuccess.orEmpty())
                     }
 
-                    // 1. Clean Single-Surface Navy Status Card (NO glow blobs, high-contrast status pill)
+                    // 1. Cohesive Navy Gradient Monthly Fee Status Card
                     Card(
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = AcademyNavyPrimary),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                        border = BorderStroke(1.dp, com.example.ui.theme.AcademyNavyBorder),
+                        border = BorderStroke(1.dp, AcademyGoldPrimary.copy(alpha = 0.25f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(AcademyNavyElevated, AcademyNavyPrimary)
+                                    )
+                                )
+                                .padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = billing.periodLabel.ifBlank { "MONTHLY FEE" },
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                    color = AcademyTextSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     modifier = Modifier.weight(1f)
-                                )
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .background(PureWhite.copy(alpha = 0.1f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.AccountBalanceWallet,
+                                            contentDescription = null,
+                                            tint = AcademyGoldSecondary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = billing.periodLabel.ifBlank { "Monthly Fee" },
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = AcademyTextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
                                 val (pillBg, pillFg) = when (billing.status) {
                                     BillingCycleStatus.PAID -> SuccessContainer to SuccessGreen
                                     BillingCycleStatus.PENDING -> WarningContainer to WarningAmber
@@ -247,10 +274,7 @@ fun StudentFeeStatusScreen(
                                 ) {
                                     Text(
                                         text = billing.status.label,
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 0.5.sp
-                                        ),
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                         color = pillFg,
                                         modifier = Modifier
                                             .padding(horizontal = 11.dp, vertical = 4.dp)
@@ -261,17 +285,17 @@ fun StudentFeeStatusScreen(
 
                             Text(
                                 text = formattedFee,
-                                style = MaterialTheme.typography.headlineLarge.copy(
-                                    fontFamily = JetBrainsMonoFontFamily,
-                                    fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.displaySmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
                                 ),
                                 color = AcademyTextPrimary,
                                 modifier = Modifier.testTag("student_monthly_fee_text")
                             )
 
                             val conciseStatusLine = when (billing.status) {
-                                BillingCycleStatus.UNPAID -> "Due now"
-                                BillingCycleStatus.PENDING -> "Under review"
+                                BillingCycleStatus.UNPAID -> "Due for this billing cycle"
+                                BillingCycleStatus.PENDING -> "Payment proof awaiting verification"
                                 BillingCycleStatus.PAID -> billing.statusMessage
                             }
                             Text(

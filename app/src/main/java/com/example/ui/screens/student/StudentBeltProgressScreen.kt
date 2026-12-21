@@ -38,14 +38,11 @@ import com.example.core.i18n.LocalAcademyText
 import com.example.ui.components.AcademyBadgeTone
 import com.example.ui.components.AcademyStatusBadge
 import com.example.ui.components.BeltConstants
+import com.example.ui.components.TaekwondoBeltAchievementCard
 import com.example.ui.components.TaekwondoBeltGraphic
-import com.example.ui.theme.AcademyNavyBorder
 import com.example.ui.theme.AcademyTheme
-import com.example.ui.theme.GoldBright
 import com.example.ui.theme.GoldPrimary
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NavyDeep
-import com.example.ui.theme.PureWhite
 
 @Composable
 fun StudentBeltProgressScreen(
@@ -91,55 +88,19 @@ fun StudentBeltProgressScreen(
                     .widthIn(max = 680.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Clean Current Belt Color Card
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = NavyDeep),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                    border = BorderStroke(1.dp, AcademyNavyBorder),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("student_belt_current_card")
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "CURRENT BELT",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = GoldBright
-                            )
-                            Text(
-                                text = "${currentIndex + 1} / $totalBelts",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFamily = JetBrainsMonoFontFamily,
-                                    fontWeight = FontWeight.Bold
-                                ),
-                                color = PureWhite.copy(alpha = 0.85f)
-                            )
-                        }
-
-                        Text(
-                            text = currentBelt,
-                            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
-                            color = PureWhite
-                        )
-
-                        TaekwondoBeltGraphic(
-                            belt = currentBelt,
-                            height = 22.dp,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
+                // Flagship Current Belt Achievement Card
+                val nextBelt = BeltConstants.belts.getOrNull(currentIndex + 1)
+                val passedExamsCount = state.portalData?.examResults?.count { it.passed == true }
+                TaekwondoBeltAchievementCard(
+                    currentBelt = currentBelt,
+                    rankIndex = currentIndex,
+                    totalRanks = totalBelts,
+                    nextBelt = nextBelt,
+                    lastPromotionDate = student?.lastPromotionDate.orEmpty(),
+                    completedExamsCount = passedExamsCount,
+                    showViewJourneyAction = false,
+                    modifier = Modifier.testTag("student_belt_current_card")
+                )
 
                 // Pure Belt List (Color + Name + Status only)
                 Card(

@@ -23,7 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -46,16 +46,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.core.network.AnnouncementTimeUtils
 import com.example.core.network.StudentExamResult
 import com.example.ui.components.ErrorStateCard
 import com.example.ui.components.LoadingStateCard
 import com.example.ui.theme.AcademyTheme
 import com.example.ui.theme.GoldBright
 import com.example.ui.theme.GoldPrimary
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NavyDeep
 import com.example.ui.theme.NavyElevated
-import com.example.ui.theme.NavySurface
 import com.example.ui.theme.PureWhite
 
 @Composable
@@ -107,7 +106,7 @@ fun StudentExamResultsScreen(
                                 .heightIn(min = 48.dp)
                                 .testTag("results_to_online_exams_button")
                         ) {
-                            Icon(Icons.Default.Quiz, contentDescription = null, tint = colors.brandHeading)
+                            Icon(Icons.Default.School, contentDescription = null, tint = colors.brandHeading)
                             Spacer(Modifier.width(8.dp))
                             Text("Take / Resume Online Exams", color = colors.brandHeading, fontWeight = FontWeight.SemiBold)
                         }
@@ -168,9 +167,9 @@ private fun ExamGradebookSummaryCard(results: List<StudentExamResult>) {
     )
 
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = NavyDeep),
-        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.4f)),
+        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.28f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
             .fillMaxWidth()
@@ -179,8 +178,8 @@ private fun ExamGradebookSummaryCard(results: List<StudentExamResult>) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Brush.linearGradient(colors = listOf(NavyDeep, NavySurface)))
-                .padding(16.dp),
+                .background(Brush.linearGradient(colors = listOf(NavyElevated, NavyDeep)))
+                .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -205,8 +204,8 @@ private fun ExamGradebookSummaryCard(results: List<StudentExamResult>) {
                         Text(
                             text = "Avg $avgPercent%",
                             style = MaterialTheme.typography.labelLarge.copy(
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum"
                             ),
                             color = GoldBright,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -259,7 +258,7 @@ private fun PublishedExamResultCard(result: StudentExamResult) {
     )
 
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, colors.divider),
@@ -304,7 +303,7 @@ private fun PublishedExamResultCard(result: StudentExamResult) {
                         result.studentName.takeIf { it.isNotBlank() },
                         result.studentId.takeIf { it.isNotBlank() }
                     ).joinToString(" • "),
-                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMonoFontFamily),
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
                     color = colors.textSecondary
                 )
             }
@@ -339,8 +338,8 @@ private fun PublishedExamResultCard(result: StudentExamResult) {
                                 Text(
                                     text = scoreDisplay ?: "Recorded",
                                     style = MaterialTheme.typography.titleLarge.copy(
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
                                     ),
                                     color = colors.brandHeading
                                 )
@@ -351,8 +350,8 @@ private fun PublishedExamResultCard(result: StudentExamResult) {
                                     Text(
                                         text = "${result.percentage.toInt()}%",
                                         style = MaterialTheme.typography.titleMedium.copy(
-                                            fontFamily = JetBrainsMonoFontFamily,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.Bold,
+                                            fontFeatureSettings = "tnum"
                                         ),
                                         color = badgeFg
                                     )
@@ -363,7 +362,10 @@ private fun PublishedExamResultCard(result: StudentExamResult) {
                                     Text("Passing", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
                                     Text(
                                         text = "${result.passingMarks.toInt()}",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontFeatureSettings = "tnum"
+                                        ),
                                         color = colors.textPrimary
                                     )
                                 }
@@ -400,9 +402,9 @@ private fun PublishedExamResultCard(result: StudentExamResult) {
             }
 
             val datesMeta = listOfNotNull(
-                result.date.takeIf { it.isNotBlank() }?.let { "Exam Date: ${it.take(10)}" },
+                result.date.takeIf { it.isNotBlank() }?.let { "Exam Date: ${AnnouncementTimeUtils.formatReadableDate(it)}" },
                 result.examiner.takeIf { it.isNotBlank() }?.let { "Examiner: $it" },
-                result.publishedAt.takeIf { it.isNotBlank() }?.let { "Published: ${it.take(10)}" }
+                result.publishedAt.takeIf { it.isNotBlank() }?.let { "Published: ${AnnouncementTimeUtils.formatReadableDate(it)}" }
             ).joinToString(" • ")
             if (datesMeta.isNotBlank()) {
                 Text(datesMeta, style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)

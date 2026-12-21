@@ -81,6 +81,7 @@ import com.example.ui.components.ErrorStateCard
 import com.example.ui.components.LoadingStateCard
 import com.example.ui.components.SuccessBanner
 import com.example.ui.components.formatCurrency
+import com.example.core.network.AnnouncementTimeUtils
 import com.example.ui.theme.AcademyTheme
 import com.example.ui.theme.ErrorRed
 import com.example.ui.theme.GoldBright
@@ -88,7 +89,6 @@ import com.example.ui.theme.GoldPrimary
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NavyDeep
 import com.example.ui.theme.NavyElevated
-import com.example.ui.theme.NavySurface
 import com.example.ui.theme.PureWhite
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -295,27 +295,28 @@ fun FeeSettingsScreen(
 
                         // Current Monthly Fee Card with Admin Audit Info
                         Card(
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = NavyDeep),
-                            border = BorderStroke(1.dp, com.example.ui.theme.AcademyNavyBorder),
+                            border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.28f)),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .background(Brush.linearGradient(listOf(NavyElevated, NavyDeep)))
                                     .padding(18.dp),
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
                                     text = "CURRENT MONTHLY TRAINING FEE",
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                     color = GoldBright
                                 )
                                 Text(
                                     text = formatCurrency(settings.currentFee, settings.currency),
                                     style = MaterialTheme.typography.displaySmall.copy(
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum"
                                     ),
                                     color = PureWhite,
                                     modifier = Modifier.testTag("current_monthly_fee_text")
@@ -449,19 +450,19 @@ fun FeeSettingsScreen(
                                     Text(
                                         text = formatCurrency(pending.newFee, settings.currency),
                                         style = MaterialTheme.typography.headlineMedium.copy(
-                                            fontFamily = JetBrainsMonoFontFamily,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.Bold,
+                                            fontFeatureSettings = "tnum"
                                         ),
                                         color = colors.textPrimary
                                     )
                                     Text(
-                                        text = "Effective Date: ${pending.effectiveDate.ifBlank { "Scheduled" }}",
+                                        text = "Effective Date: ${pending.effectiveDate.takeIf { it.isNotBlank() }?.let(AnnouncementTimeUtils::formatReadableDate) ?: "Scheduled"}",
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                         color = colors.textPrimary
                                     )
                                     if (pending.scheduledAt.isNotBlank()) {
                                         Text(
-                                            text = "Scheduled At: ${pending.scheduledAt}",
+                                            text = "Scheduled At: ${AnnouncementTimeUtils.formatReadableDateTime(pending.scheduledAt)}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = colors.textSecondary
                                         )
@@ -543,8 +544,8 @@ fun FeeSettingsScreen(
                                         Text(
                                             text = currencyCode,
                                             style = MaterialTheme.typography.labelLarge.copy(
-                                                fontFamily = JetBrainsMonoFontFamily,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                fontFeatureSettings = "tnum"
                                             ),
                                             color = colors.brandHeading,
                                             modifier = Modifier
@@ -978,8 +979,8 @@ private fun FeeAuditRow(
             Text(
                 text = amountLabel,
                 style = MaterialTheme.typography.titleSmall.copy(
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum"
                 ),
                 color = colors.textPrimary
             )
@@ -994,7 +995,7 @@ private fun FeeAuditRow(
         }
         if (entry.effectiveDate.isNotBlank()) {
             Text(
-                text = "Effective: ${entry.effectiveDate}",
+                text = "Effective: ${AnnouncementTimeUtils.formatReadableDate(entry.effectiveDate)}",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textPrimary
             )

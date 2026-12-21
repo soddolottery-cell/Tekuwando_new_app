@@ -32,7 +32,7 @@ import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PrivacyTip
-import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -171,9 +171,8 @@ fun StudentAccountSettingsScreen(
                                 color = colors.goldChipBg
                             ) {
                                 Text(
-                                    text = "STUDENT",
+                                    text = "Student",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = JetBrainsMonoFontFamily,
                                         fontWeight = FontWeight.Bold
                                     ),
                                     color = colors.goldChipFg,
@@ -316,7 +315,7 @@ fun StudentAccountSettingsScreen(
                         )
                         SettingsRowDivider()
                         SettingsInsetSwitchRow(
-                            icon = Icons.Default.Quiz,
+                            icon = Icons.Default.School,
                             iconBg = colors.infoBg,
                             iconTint = colors.infoFg,
                             title = "Exams & Results",

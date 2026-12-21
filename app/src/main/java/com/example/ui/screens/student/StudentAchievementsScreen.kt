@@ -66,9 +66,8 @@ import com.example.ui.theme.AcademyTheme
 import com.example.ui.theme.GoldBright
 import com.example.ui.theme.GoldContainer
 import com.example.ui.theme.GoldPrimary
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NavyDeep
-import com.example.ui.theme.NavySurface
+import com.example.ui.theme.NavyElevated
 import com.example.ui.theme.PureWhite
 
 private data class CertificatePreviewItem(
@@ -152,10 +151,10 @@ fun StudentAchievementsScreen(
                 } else {
                     item {
                         Card(
-                            shape = RoundedCornerShape(20.dp),
+                            shape = RoundedCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = NavyDeep),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                            border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.55f)),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.28f)),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("student_achievements_summary_card")
@@ -163,7 +162,7 @@ fun StudentAchievementsScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(Brush.linearGradient(listOf(NavyDeep, NavySurface)))
+                                    .background(Brush.linearGradient(listOf(NavyElevated, NavyDeep)))
                                     .padding(18.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -204,10 +203,10 @@ fun StudentAchievementsScreen(
                     items(achievedBelts) { rank ->
                         val isCurrent = rank.equals(BeltConstants.belts[beltIndex], ignoreCase = true)
                         Card(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
-                            border = BorderStroke(1.dp, if (isCurrent) GoldPrimary else colors.divider),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                            border = BorderStroke(1.dp, if (isCurrent) GoldPrimary.copy(alpha = 0.65f) else colors.divider),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
@@ -216,7 +215,7 @@ fun StudentAchievementsScreen(
                                         subtitle = "Biruk Taekwondo Academy Curriculum Milestone",
                                         detailLine = if (isCurrent) "Active Academy Rank" else "Completed Curriculum Rank",
                                         dateLabel = if (isCurrent && !student?.lastPromotionDate.isNullOrBlank()) {
-                                            "Promoted: ${student?.lastPromotionDate}"
+                                            "Promoted: ${formatAchievementDate(student?.lastPromotionDate.orEmpty())}"
                                         } else ""
                                     )
                                 }
@@ -287,10 +286,10 @@ fun StudentAchievementsScreen(
                             val scoreLabel = res.percentage?.let { "${it.toInt()}%" }
                                 ?: res.score.ifBlank { res.result.ifBlank { "Passed" } }
                             Card(
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(18.dp),
                                 colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
-                                border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.6f)),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                                border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.45f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
@@ -298,7 +297,7 @@ fun StudentAchievementsScreen(
                                             title = res.examTitle.ifBlank { "Academy Examination" },
                                             subtitle = res.targetBelt.ifBlank { "Official Grading Certificate" },
                                             detailLine = "Score: $scoreLabel • PASS",
-                                            dateLabel = res.date.take(10)
+                                            dateLabel = formatAchievementDate(res.date)
                                         )
                                     }
                                     .testTag("student_certificate_${res.id}")
@@ -337,11 +336,18 @@ fun StudentAchievementsScreen(
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                         Text(
                                             text = "Score: $scoreLabel",
-                                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFeatureSettings = "tnum"
+                                            ),
                                             color = colors.brandHeading
                                         )
                                         if (res.date.isNotBlank()) {
-                                            Text(res.date.take(10), style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                                            Text(
+                                                text = formatAchievementDate(res.date),
+                                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                                color = colors.textSecondary
+                                            )
                                         }
                                     }
                                     if (res.targetBelt.isNotBlank()) {
@@ -390,8 +396,8 @@ fun StudentAchievementsScreen(
                                         Text(
                                             text = "$target+",
                                             style = MaterialTheme.typography.titleSmall.copy(
-                                                fontFamily = JetBrainsMonoFontFamily,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                fontFeatureSettings = "tnum"
                                             ),
                                             color = if (unlocked) colors.goldChipFg else colors.textPrimary
                                         )
@@ -455,7 +461,7 @@ private fun DigitalCertificateDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Brush.linearGradient(listOf(NavyDeep, NavySurface)))
+                        .background(Brush.linearGradient(listOf(NavyElevated, NavyDeep)))
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
@@ -497,7 +503,7 @@ private fun DigitalCertificateDialog(
                     if (certificate.dateLabel.isNotBlank()) {
                         Text(
                             text = certificate.dateLabel,
-                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                             color = colors.textSecondary
                         )
                     }
@@ -538,4 +544,14 @@ private fun DigitalCertificateDialog(
             }
         }
     }
+}
+
+private fun formatAchievementDate(raw: String): String {
+    val iso = raw.trim().take(10)
+    if (iso.isBlank()) return ""
+    return runCatching {
+        val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply { isLenient = false }
+        val formatter = java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.US)
+        parser.parse(iso)?.let { formatter.format(it) } ?: iso
+    }.getOrDefault(iso)
 }

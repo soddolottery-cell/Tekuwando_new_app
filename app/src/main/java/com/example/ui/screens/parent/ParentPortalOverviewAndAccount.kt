@@ -348,8 +348,8 @@ fun ParentOverviewScreen(
                                         Text(
                                             text = "LINKED ATHLETE • ${child.student.studentId}",
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontFamily = JetBrainsMonoFontFamily,
-                                                fontWeight = FontWeight.Bold
+                                                fontWeight = FontWeight.Bold,
+                                                fontFeatureSettings = "tnum"
                                             ),
                                             color = GoldBright
                                         )
@@ -415,8 +415,8 @@ fun ParentOverviewScreen(
                                     Text(
                                         text = pct?.let { "$it%" } ?: "—",
                                         style = MaterialTheme.typography.titleLarge.copy(
-                                            fontFamily = JetBrainsMonoFontFamily,
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.Bold,
+                                            fontFeatureSettings = "tnum"
                                         ),
                                         color = colors.brandHeading
                                     )

@@ -68,7 +68,7 @@ import com.example.ui.theme.GoldBright
 import com.example.ui.theme.GoldPrimary
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NavyDeep
-import com.example.ui.theme.NavySurface
+import com.example.ui.theme.NavyElevated
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SlateMuted
 import com.example.ui.theme.SuccessGreen
@@ -230,10 +230,10 @@ fun StudentAttendanceScreen(
                         // Monthly Percentage Hero Card
                         item {
                             Card(
-                                shape = RoundedCornerShape(20.dp),
+                                shape = RoundedCornerShape(22.dp),
                                 colors = CardDefaults.cardColors(containerColor = NavyDeep),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-                                border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.52f)),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                                border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.28f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("student_attendance_summary_card")
@@ -241,7 +241,7 @@ fun StudentAttendanceScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(Brush.linearGradient(colors = listOf(NavyDeep, NavySurface)))
+                                        .background(Brush.linearGradient(colors = listOf(NavyElevated, NavyDeep)))
                                         .padding(18.dp),
                                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     verticalAlignment = Alignment.CenterVertically

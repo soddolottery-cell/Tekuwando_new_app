@@ -170,7 +170,7 @@ val BirukShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
 
@@ -183,6 +183,7 @@ fun BirukTaekwondoTheme(
     val textPack = AcademyTextPack.of(language)
     val colorScheme = if (darkTheme) BirukDarkColorScheme else BirukLightColorScheme
     val extendedColors = if (darkTheme) DarkAcademyColors else LightAcademyColors
+    val activeTypography = if (language == AcademyLanguage.AM) AmharicTypography else Typography
     CompositionLocalProvider(
         LocalAcademyLanguage provides language,
         LocalAcademyText provides textPack,
@@ -191,7 +192,7 @@ fun BirukTaekwondoTheme(
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = Typography,
+            typography = activeTypography,
             shapes = BirukShapes,
             content = content
         )

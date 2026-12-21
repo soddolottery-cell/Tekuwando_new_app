@@ -18,7 +18,7 @@ import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Grade
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.MilitaryTech
-import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -199,7 +199,7 @@ fun StudentProgressHubScreen(
                     AcademyNavigationRow(
                         title = text.onlineExams,
                         subtitle = "Active theory exams",
-                        icon = Icons.Default.Quiz,
+                        icon = Icons.Default.School,
                         badgeText = if (examCount > 0) "$examCount active" else null,
                         badgeTone = AcademyBadgeTone.INFO,
                         onClick = onOpenOnlineExams,

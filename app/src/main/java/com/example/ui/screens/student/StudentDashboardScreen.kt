@@ -18,15 +18,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,21 +54,16 @@ import com.example.core.network.OnlineExamStatus
 import com.example.ui.components.AcademyBadgeTone
 import com.example.ui.components.AcademyDashboardSkeleton
 import com.example.ui.components.AcademyErrorState
-import com.example.ui.components.AcademyHeroNavyCard
 import com.example.ui.components.AcademyOfflineBanner
-import com.example.ui.components.AcademyProgressBar
 import com.example.ui.components.AcademySectionHeader
 import com.example.ui.components.AcademyStatusBadge
-import com.example.ui.components.BeltBadge
 import com.example.ui.components.BeltConstants
-import com.example.ui.components.TaekwondoBeltGraphic
+import com.example.ui.components.TaekwondoBeltAchievementCard
 import com.example.ui.components.formatCurrency
 import com.example.ui.theme.AcademyTheme
-import com.example.ui.theme.GoldBright
 import com.example.ui.theme.GoldPrimary
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NavyDeep
-import com.example.ui.theme.PureWhite
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,9 +101,12 @@ fun StudentDashboardScreen(
     val billingState = state.currentBillingState()
 
     val currentBelt = student?.belt?.takeIf { it.isNotBlank() } ?: "White Belt"
-    val beltIdx = BeltConstants.belts.indexOfFirst { it.equals(currentBelt, ignoreCase = true) }.coerceAtLeast(0)
-    val nextBelt = BeltConstants.belts.getOrNull(beltIdx + 1) ?: "Mastery"
-    val beltProgress = ((beltIdx + 1).toFloat() / BeltConstants.belts.size.toFloat()).coerceIn(0.08f, 1f)
+    val beltIdx = BeltConstants.belts.indexOfFirst {
+        it.equals(currentBelt, ignoreCase = true) ||
+            currentBelt.lowercase().contains(it.substringBefore(" ").lowercase())
+    }.coerceAtLeast(0)
+    val nextBelt = BeltConstants.belts.getOrNull(beltIdx + 1)
+    val passedExamsCount = portal?.examResults?.count { it.passed == true }
 
     val nextExam = state.onlineExams.firstOrNull { exam ->
         val effective = exam.effectiveStatus(state.clockMillis)
@@ -170,51 +170,19 @@ fun StudentDashboardScreen(
                         }
                     }
 
-                    // 1. Belt Progress Hero Card
+                    // 1. Flagship Taekwondo Belt Achievement Card
                     item {
-                        AcademyHeroNavyCard(
-                            modifier = Modifier
-                                .clickable(onClick = onOpenBeltProgress)
-                                .testTag("dashboard_belt_hero_card")
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = "BELT PROGRESS",
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = GoldBright
-                                    )
-                                    Text(
-                                        text = currentBelt,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        color = PureWhite,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                                BeltBadge(belt = currentBelt)
-                            }
-
-                            TaekwondoBeltGraphic(
-                                belt = currentBelt,
-                                height = 14.dp,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            AcademyProgressBar(
-                                progress = beltProgress,
-                                label = "Next: $nextBelt",
-                                valueLabel = "Rank ${beltIdx + 1}/${BeltConstants.belts.size}",
-                                fillColor = GoldPrimary
-                            )
-                        }
+                        TaekwondoBeltAchievementCard(
+                            currentBelt = currentBelt,
+                            rankIndex = beltIdx,
+                            totalRanks = BeltConstants.belts.size,
+                            nextBelt = nextBelt,
+                            lastPromotionDate = student?.lastPromotionDate.orEmpty(),
+                            completedExamsCount = passedExamsCount,
+                            showViewJourneyAction = true,
+                            onViewJourney = onOpenBeltProgress,
+                            modifier = Modifier.testTag("dashboard_belt_hero_card")
+                        )
                     }
 
                     // 2. Single Monthly Fee Card
@@ -224,8 +192,13 @@ fun StudentDashboardScreen(
                             BillingCycleStatus.PENDING -> AcademyBadgeTone.WARNING to "PENDING"
                             BillingCycleStatus.UNPAID -> AcademyBadgeTone.ERROR to "UNPAID"
                         }
+                        val (feeIconBg, feeIconFg) = when (billingState.status) {
+                            BillingCycleStatus.PAID -> colors.successBg to colors.successFg
+                            BillingCycleStatus.PENDING -> colors.warningBg to colors.warningFg
+                            BillingCycleStatus.UNPAID -> colors.errorBg to colors.errorFg
+                        }
                         Card(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             border = BorderStroke(1.dp, colors.divider),
@@ -239,21 +212,40 @@ fun StudentDashboardScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = "${text.monthlyFee} • ${billingState.periodLabel}",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = colors.textPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         modifier = Modifier.weight(1f)
-                                    )
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(feeIconBg),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.AccountBalanceWallet,
+                                                contentDescription = null,
+                                                tint = feeIconFg,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = "${text.monthlyFee} • ${billingState.periodLabel}",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = colors.textPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                     Spacer(Modifier.width(8.dp))
                                     AcademyStatusBadge(label = badgeText, tone = badgeTone)
                                 }
@@ -265,9 +257,9 @@ fun StudentDashboardScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = billingState.feeAmount?.let { formatCurrency(it, billingState.currency) } ?: "Check Fee",
-                                            style = MaterialTheme.typography.titleLarge.copy(
-                                                fontFamily = JetBrainsMonoFontFamily,
-                                                fontWeight = FontWeight.Bold
+                                            style = MaterialTheme.typography.headlineSmall.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontFeatureSettings = "tnum"
                                             ),
                                             color = colors.brandHeading
                                         )
@@ -347,7 +339,7 @@ fun StudentDashboardScreen(
                             StudentModuleTile(
                                 title = "Exams",
                                 subtitle = if (nextExam != null) "Exam open" else "Tests & scores",
-                                icon = Icons.Default.Quiz,
+                                icon = Icons.Default.School,
                                 iconBg = colors.infoBg,
                                 iconFg = colors.infoFg,
                                 testTag = "student_tile_exams",
@@ -355,7 +347,7 @@ fun StudentDashboardScreen(
                             ),
                             StudentModuleTile(
                                 title = text.notifications,
-                                subtitle = if (unreadNotifs > 0) "$unreadNotifs unread" else "Updates",
+                                subtitle = if (unreadNotifs > 0) "$unreadNotifs unread" else "All caught up",
                                 icon = Icons.Default.Notifications,
                                 iconBg = if (unreadNotifs > 0) colors.warningBg else colors.surfaceSubtle,
                                 iconFg = if (unreadNotifs > 0) colors.warningFg else colors.brandHeading,
@@ -369,14 +361,33 @@ fun StudentDashboardScreen(
                     // 4. Single Compact Latest Update (only when real data exists)
                     when {
                         unreadNotifs > 0 && latestNotif != null -> {
+                            val titleLower = latestNotif.title.lowercase()
+                            val isApproved = "approved" in titleLower
+                            val isRejected = "rejected" in titleLower
+                            val alertIcon = when {
+                                isApproved -> Icons.Default.CheckCircle
+                                isRejected -> Icons.Default.ErrorOutline
+                                else -> Icons.Default.Notifications
+                            }
+                            val (alertBg, alertFg) = when {
+                                isApproved -> colors.successBg to colors.successFg
+                                isRejected -> colors.errorBg to colors.errorFg
+                                else -> colors.goldChipBg to colors.goldChipFg
+                            }
+                            val cleanSubtitle = latestNotif.message
+                                .trim()
+                                .trimEnd('.')
+                                .ifBlank { "Tap to view update" }
                             item {
                                 UpcomingItemRowCard(
-                                    eyebrow = "NEW ALERT",
+                                    eyebrow = "LATEST ALERT",
                                     title = latestNotif.title,
-                                    subtitle = latestNotif.message.ifBlank { "Tap to view update" },
-                                    badgeLabel = "$unreadNotifs",
-                                    badgeTone = AcademyBadgeTone.WARNING,
-                                    icon = Icons.Default.Notifications,
+                                    subtitle = cleanSubtitle,
+                                    badgeLabel = "$unreadNotifs unread",
+                                    badgeTone = if (isRejected) AcademyBadgeTone.ERROR else if (isApproved) AcademyBadgeTone.SUCCESS else AcademyBadgeTone.WARNING,
+                                    icon = alertIcon,
+                                    iconBg = alertBg,
+                                    iconFg = alertFg,
                                     onClick = onOpenNotifications,
                                     modifier = Modifier.testTag("dashboard_notifications_card")
                                 )
@@ -391,7 +402,9 @@ fun StudentDashboardScreen(
                                     subtitle = "${nextExam.durationMinutes} min • ${nextExam.totalQuestions} questions",
                                     badgeLabel = nextExam.effectiveStatus(state.clockMillis).name,
                                     badgeTone = AcademyBadgeTone.INFO,
-                                    icon = Icons.Default.Quiz,
+                                    icon = Icons.Default.School,
+                                    iconBg = colors.infoBg,
+                                    iconFg = colors.infoFg,
                                     onClick = onOpenOnlineExams,
                                     modifier = Modifier.testTag("dashboard_upcoming_exams_card")
                                 )
@@ -418,10 +431,12 @@ fun StudentDashboardScreen(
                                 UpcomingItemRowCard(
                                     eyebrow = "RECENT UPDATE",
                                     title = latestNotif.title,
-                                    subtitle = latestNotif.message.ifBlank { "Tap to view" },
+                                    subtitle = latestNotif.message.trim().trimEnd('.').ifBlank { "Tap to view" },
                                     badgeLabel = null,
                                     badgeTone = AcademyBadgeTone.NEUTRAL,
                                     icon = Icons.Default.Notifications,
+                                    iconBg = colors.surfaceSubtle,
+                                    iconFg = colors.brandHeading,
                                     onClick = onOpenNotifications,
                                     modifier = Modifier.testTag("dashboard_notifications_card")
                                 )

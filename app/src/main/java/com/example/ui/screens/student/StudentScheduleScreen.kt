@@ -69,7 +69,7 @@ import com.example.ui.theme.GoldBright
 import com.example.ui.theme.GoldPrimary
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NavyDeep
-import com.example.ui.theme.NavySurface
+import com.example.ui.theme.NavyElevated
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.WarningAmber
 import java.util.Calendar
@@ -231,10 +231,10 @@ fun StudentScheduleScreen(
                         item {
                             val todayFocus = todaysClasses.firstOrNull() ?: schedule.firstOrNull()
                             Card(
-                                shape = RoundedCornerShape(20.dp),
+                                shape = RoundedCornerShape(22.dp),
                                 colors = CardDefaults.cardColors(containerColor = NavyDeep),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                                border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.4f)),
+                                border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.28f)),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("student_schedule_today_card")
@@ -242,7 +242,7 @@ fun StudentScheduleScreen(
                                 Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(Brush.linearGradient(colors = listOf(NavyDeep, NavySurface)))
+                                        .background(Brush.linearGradient(colors = listOf(NavyElevated, NavyDeep)))
                                         .padding(18.dp),
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
@@ -282,8 +282,8 @@ fun StudentScheduleScreen(
                                         Text(
                                             text = "${todayFocus.dayOfWeek} • ${todayFocus.timeRange.ifBlank { "Time TBD" }}",
                                             style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontFamily = JetBrainsMonoFontFamily,
-                                                fontWeight = FontWeight.SemiBold
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFeatureSettings = "tnum"
                                             ),
                                             color = GoldBright
                                         )

@@ -65,9 +65,8 @@ import com.example.core.i18n.LocalAcademyText
 import com.example.ui.theme.AcademyTheme
 import com.example.ui.theme.GoldBright
 import com.example.ui.theme.GoldPrimary
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NavyDeep
-import com.example.ui.theme.NavySurface
+import com.example.ui.theme.NavyElevated
 import com.example.ui.theme.PureWhite
 
 private enum class LearningFilterGroup(val label: String) {
@@ -301,9 +300,10 @@ fun StudentLearningCentreScreen(
             ) {
                 item {
                     Card(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(containerColor = NavyDeep),
-                        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.6f)),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.28f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("student_learning_centre_hero")
@@ -311,8 +311,8 @@ fun StudentLearningCentreScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Brush.linearGradient(listOf(NavyDeep, NavySurface)))
-                                .padding(16.dp),
+                                .background(Brush.linearGradient(listOf(NavyElevated, NavyDeep)))
+                                .padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
@@ -401,7 +401,7 @@ fun StudentLearningCentreScreen(
                         Card(
                             shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             border = BorderStroke(1.dp, if (expanded) GoldPrimary.copy(alpha = 0.7f) else colors.divider),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -435,8 +435,8 @@ fun StudentLearningCentreScreen(
                                             Text(
                                                 text = "MODULE ${mod.number} • ${mod.beltFocus.uppercase()}",
                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontFamily = JetBrainsMonoFontFamily,
-                                                    fontWeight = FontWeight.Bold
+                                                    fontWeight = FontWeight.Bold,
+                                                    fontFeatureSettings = "tnum"
                                                 ),
                                                 color = colors.brandHeading
                                             )

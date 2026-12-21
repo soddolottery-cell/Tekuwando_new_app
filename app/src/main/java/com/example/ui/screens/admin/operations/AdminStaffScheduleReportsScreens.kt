@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.network.AcademyRole
+import com.example.core.network.AnnouncementTimeUtils
 import com.example.ui.components.AcademyCompactHeader
 import com.example.ui.components.AcademyDonutChart
 import com.example.ui.components.AcademyIconButton
@@ -310,7 +311,7 @@ fun AdminStaffManagementScreen(
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                                 border = BorderStroke(1.dp, colors.divider),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -429,7 +430,7 @@ fun AdminScheduleManagementScreen(
                             shape = RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                             border = BorderStroke(1.dp, colors.divider),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                         ) {
                             val schedFieldColors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = colors.brandHeading,
@@ -586,7 +587,7 @@ fun AdminScheduleManagementScreen(
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                                 border = BorderStroke(1.dp, colors.divider),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                             ) {
                                 Row(
                                     modifier = Modifier
@@ -680,7 +681,7 @@ fun AdminReportsAnalyticsScreen(
                                 shape = RoundedCornerShape(18.dp),
                                 colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                                 border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.5f)),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                                 modifier = Modifier.testTag("reports_status_demographics_card")
                             ) {
                                 Column(
@@ -729,7 +730,10 @@ fun AdminReportsAnalyticsScreen(
                                         HorizontalDivider(color = colors.divider)
                                         Text(
                                             text = "Current Standard Monthly Fee: ${formatCurrency(fee.currentFee, fee.currency)}",
-                                            style = MaterialTheme.typography.bodySmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                            style = MaterialTheme.typography.bodySmall.copy(
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontFeatureSettings = "tnum"
+                                            ),
                                             color = colors.brandHeading
                                         )
                                     }
@@ -742,7 +746,7 @@ fun AdminReportsAnalyticsScreen(
                                 shape = RoundedCornerShape(18.dp),
                                 colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                                 border = BorderStroke(1.dp, colors.divider),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                                 modifier = Modifier.testTag("reports_belt_breakdown_card")
                             ) {
                                 Column(
@@ -766,7 +770,7 @@ fun AdminReportsAnalyticsScreen(
                                                 Text(stat.beltName, style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
                                                 Text(
                                                     text = "${stat.count}",
-                                                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily, fontWeight = FontWeight.Bold),
+                                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
                                                     color = colors.brandHeading
                                                 )
                                             }
@@ -794,7 +798,7 @@ fun AdminReportsAnalyticsScreen(
                                     shape = RoundedCornerShape(14.dp),
                                     colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                                     border = BorderStroke(1.dp, colors.divider),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                                 ) {
                                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text("${dup.beneficiaryStudentId} • ${dup.billingPeriodLabel}", style = MaterialTheme.typography.titleSmall, color = colors.textPrimary)
@@ -821,7 +825,7 @@ fun AdminReportsAnalyticsScreen(
                                     shape = RoundedCornerShape(14.dp),
                                     colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                                     border = BorderStroke(1.dp, colors.divider),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                                 ) {
                                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                         Row(
@@ -829,7 +833,7 @@ fun AdminReportsAnalyticsScreen(
                                             horizontalArrangement = Arrangement.SpaceBetween
                                         ) {
                                             Text(log.action.ifBlank { "ACTION" }, style = MaterialTheme.typography.titleSmall, color = colors.brandHeading)
-                                            Text(log.timestamp.take(10), style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
+                                            Text(AnnouncementTimeUtils.formatReadableDate(log.timestamp), style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = colors.textSecondary)
                                         }
                                         Text("${log.actorEmail} (${log.actorRole})", style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
                                         if (log.details.isNotBlank()) {
@@ -860,8 +864,8 @@ private fun ReportMetricPill(
             Text(
                 text = count.toString(),
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum"
                 ),
                 color = fg
             )

@@ -581,8 +581,8 @@ private fun StudentProfileReadView(
                                 text = listOfNotNull(
                                     sub.amount?.let { formatCurrency(it, sub.currency) },
                                     sub.bankReference.takeIf { it.isNotBlank() }?.let { "Ref: $it" }
-                                ).joinToString(" • ").ifBlank { sub.submittedAt.take(10) },
-                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                ).joinToString(" • ").ifBlank { com.example.core.network.AnnouncementTimeUtils.formatReadableDate(sub.submittedAt) },
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                 color = colors.textSecondary
                             )
                         }

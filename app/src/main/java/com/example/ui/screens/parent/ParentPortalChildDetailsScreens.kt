@@ -156,7 +156,7 @@ fun ParentAttendanceScreen(
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(entry.sessionName.ifBlank { "Training Session" }, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary)
-                                            Text(entry.date, style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily), color = colors.textSecondary)
+                                            Text(entry.date, style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"), color = colors.textSecondary)
                                         }
                                         Surface(shape = RoundedCornerShape(50), color = bg) {
                                             Text(entry.status, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = fg, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
@@ -176,7 +176,7 @@ fun ParentAttendanceScreen(
 private fun AttendancePill(label: String, count: Int, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
     Surface(shape = RoundedCornerShape(12.dp), color = bg, modifier = modifier) {
         Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(count.toString(), style = MaterialTheme.typography.titleMedium.copy(fontFamily = JetBrainsMonoFontFamily, fontWeight = FontWeight.Bold), color = fg)
+            Text(count.toString(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"), color = fg)
             Text(label, style = MaterialTheme.typography.labelSmall, color = fg)
         }
     }
@@ -364,7 +364,7 @@ fun ParentPaymentsScreen(
                                 child.monthlyFee?.let { fee ->
                                     Text(
                                         text = formatCurrency(fee, child.currency),
-                                        style = MaterialTheme.typography.titleLarge.copy(fontFamily = JetBrainsMonoFontFamily, fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),
                                         color = colors.brandHeading
                                     )
                                 }

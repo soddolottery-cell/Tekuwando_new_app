@@ -816,84 +816,10 @@ fun TaekwondoBeltGraphic(
     modifier: Modifier = Modifier,
     height: Dp = 14.dp
 ) {
-    val lower = belt.lowercase()
-    val primaryColor = when {
-        "black" in lower -> Color(0xFF111827)
-        "poom" in lower -> Color(0xFFDC2626)
-        "red" in lower -> Color(0xFFDC2626)
-        "blue" in lower -> Color(0xFF2563EB)
-        "green" in lower -> Color(0xFF16A34A)
-        "yellow" in lower -> Color(0xFFEAB308)
-        else -> Color(0xFFF1F5F9)
-    }
-    val secondaryColor = when {
-        "poom" in lower -> Color(0xFF111827)
-        "yellow-green" in lower -> Color(0xFF16A34A)
-        "green-blue" in lower -> Color(0xFF2563EB)
-        "blue-red" in lower -> Color(0xFFDC2626)
-        else -> primaryColor
-    }
-    val danBars = when {
-        "3rd dan" in lower -> 3
-        "2nd dan" in lower -> 2
-        "black" in lower -> 1
-        else -> 0
-    }
-    Canvas(
-        modifier = modifier
-            .height(height)
-            .clip(RoundedCornerShape(4.dp))
-    ) {
-        val h = size.height
-        val w = size.width
-        // Top half & bottom half (supports split-color Taekwondo belts!)
-        drawRoundRect(
-            color = primaryColor,
-            topLeft = Offset.Zero,
-            size = Size(w, h / 2f + 1f),
-            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
-        )
-        drawRoundRect(
-            color = secondaryColor,
-            topLeft = Offset(0f, h / 2f - 1f),
-            size = Size(w, h / 2f + 1f),
-            cornerRadius = CornerRadius(3.dp.toPx(), 3.dp.toPx())
-        )
-        // Subtle stitched border lines along top & bottom edge
-        val stitchColor = if ("black" in lower) GoldPrimary.copy(alpha = 0.32f) else Color.Black.copy(alpha = 0.16f)
-        drawLine(stitchColor, Offset(4f, 2.5f), Offset(w - 4f, 2.5f), strokeWidth = 1f)
-        drawLine(stitchColor, Offset(4f, h - 2.5f), Offset(w - 4f, h - 2.5f), strokeWidth = 1f)
-
-        // Center Taekwondo belt knot
-        val knotW = (h * 1.15f).coerceAtMost(w * 0.22f)
-        val knotX = (w - knotW) / 2f
-        drawRoundRect(
-            color = Color.Black.copy(alpha = 0.22f),
-            topLeft = Offset(knotX - 1.5f, 0f),
-            size = Size(knotW + 3f, h),
-            cornerRadius = CornerRadius(2.5.dp.toPx(), 2.5.dp.toPx())
-        )
-        drawRoundRect(
-            color = primaryColor,
-            topLeft = Offset(knotX, 0f),
-            size = Size(knotW, h),
-            cornerRadius = CornerRadius(2.5.dp.toPx(), 2.5.dp.toPx())
-        )
-
-        // Gold Dan stripes on right tip for Black belts
-        if (danBars > 0 && w > 48.dp.toPx()) {
-            val barW = 3.dp.toPx()
-            val gap = 2.5.dp.toPx()
-            for (i in 0 until danBars) {
-                val x = w - 8.dp.toPx() - i * (barW + gap)
-                drawRect(
-                    color = GoldBright,
-                    topLeft = Offset(x, 1.5f),
-                    size = Size(barW, h - 3f)
-                )
-            }
-        }
-    }
+    TaekwondoBeltMiniGraphic(
+        belt = belt,
+        modifier = modifier.height(height)
+    )
 }
 
 @Composable

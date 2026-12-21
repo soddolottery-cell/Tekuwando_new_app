@@ -34,8 +34,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -225,7 +225,7 @@ fun StudentExamRunnerScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(colors = listOf(NavyDeep, NavySurface)))
+                .background(Brush.verticalGradient(colors = listOf(NavyElevated, NavyDeep)))
         ) {
             Row(
                 modifier = Modifier
@@ -341,9 +341,9 @@ fun StudentExamRunnerScreen(
                         Text(receipt.message, style = MaterialTheme.typography.bodyMedium, color = colors.textSecondary)
                         if (receipt.submittedAt.isNotBlank()) {
                             Text(
-                                text = "Submitted at: ${receipt.submittedAt.take(19)}",
-                                style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
-                                color = colors.brandHeading
+                                text = "Submitted: ${com.example.core.network.AnnouncementTimeUtils.formatReadableDateTime(receipt.submittedAt)}",
+                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                color = colors.textSecondary
                             )
                         }
                         HorizontalDivider(color = colors.divider)
@@ -397,7 +397,7 @@ fun StudentExamRunnerScreen(
                 EmptyStateCard(
                     title = "No Active Exam",
                     subtitle = "Pick an exam from My Examinations to start.",
-                    icon = Icons.Default.Quiz,
+                    icon = Icons.Default.School,
                     actionLabel = "Back to Examinations",
                     onAction = onExitToExams
                 )

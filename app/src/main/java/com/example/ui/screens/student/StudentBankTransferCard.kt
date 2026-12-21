@@ -86,7 +86,7 @@ fun AcademyBankTransferCard(
     }
 
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, colors.divider),
@@ -125,16 +125,16 @@ fun AcademyBankTransferCard(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(30.dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(colors.surfaceSubtle),
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(colors.goldChipBg),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.AccountBalance,
                                         contentDescription = null,
-                                        tint = AcademyGoldPrimary,
-                                        modifier = Modifier.size(16.dp)
+                                        tint = colors.goldChipFg,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
                                 Text(

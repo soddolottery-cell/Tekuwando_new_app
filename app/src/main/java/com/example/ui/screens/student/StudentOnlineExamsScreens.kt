@@ -29,8 +29,8 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.AlertDialog
@@ -151,19 +151,24 @@ fun StudentOnlineExamsListScreen(
             ) {
                 item {
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = NavyDeep,
+                        shape = RoundedCornerShape(18.dp),
+                        color = Color.Transparent,
                         shadowElevation = 0.dp,
-                        border = BorderStroke(1.dp, com.example.ui.theme.AcademyNavyBorder),
+                        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.28f)),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 56.dp)
+                            .heightIn(min = 64.dp)
                             .clickable(onClick = onOpenResults)
                             .testTag("open_exam_results_banner")
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(com.example.ui.theme.NavyElevated, NavyDeep)
+                                    )
+                                )
                                 .padding(14.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
@@ -173,12 +178,19 @@ fun StudentOnlineExamsListScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.EmojiEvents,
-                                    contentDescription = "Published exam results",
-                                    tint = GoldBright,
-                                    modifier = Modifier.size(24.dp)
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .background(GoldPrimary.copy(alpha = 0.16f), androidx.compose.foundation.shape.CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.EmojiEvents,
+                                        contentDescription = "Published exam results",
+                                        tint = GoldBright,
+                                        modifier = Modifier.size(21.dp)
+                                    )
+                                }
                                 Column {
                                     Text("Exam Results", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = PureWhite)
                                     Text("Scores & feedback", style = MaterialTheme.typography.bodySmall, color = GoldBright)
@@ -262,7 +274,7 @@ fun StudentOnlineExamsListScreen(
                             EmptyStateCard(
                                 title = "No Online Exams Yet",
                                 subtitle = "Scheduled exams for your belt will appear here.",
-                                icon = Icons.Default.Quiz,
+                                icon = Icons.Default.School,
                                 actionLabel = "View Results",
                                 onAction = onOpenResults,
                                 modifier = Modifier.testTag("student_online_exams_empty")
@@ -274,7 +286,7 @@ fun StudentOnlineExamsListScreen(
                             EmptyStateCard(
                                 title = "No ${state.selectedFilter.label} Exams",
                                 subtitle = "Try another filter tab or refresh.",
-                                icon = Icons.Default.Quiz,
+                                icon = Icons.Default.School,
                                 actionLabel = "Show All",
                                 onAction = { viewModel.selectFilter(StudentExamFilter.ALL) },
                                 modifier = Modifier.testTag("student_online_exams_filtered_empty")
@@ -531,7 +543,7 @@ private fun OnlineExamCatalogCard(
                 ).joinToString(" • ")
                 Text(
                     text = windowText,
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                    style = MaterialTheme.typography.labelSmall,
                     color = colors.textSecondary
                 )
             }

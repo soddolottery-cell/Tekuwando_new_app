@@ -557,8 +557,8 @@ private fun PaymentSubmissionCard(
                 Text(
                     text = submission.amount?.let { formatCurrency(it, currencyLabel) } ?: "Amount unavailable",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum"
                     ),
                     color = if (submission.amount != null) colors.brandHeading else colors.textSecondary
                 )
@@ -582,8 +582,8 @@ private fun PaymentSubmissionCard(
                 color = if (submission.bankReference.isNotBlank()) colors.textPrimary else colors.textSecondary
             )
             Text(
-                text = "Submitted: ${submission.submittedAt.take(19).ifBlank { "Unavailable" }}",
-                style = MaterialTheme.typography.bodySmall,
+                text = "Submitted: ${submission.submittedAt.takeIf { it.isNotBlank() }?.let(com.example.core.network.AnnouncementTimeUtils::formatReadableDateTime) ?: "Unavailable"}",
+                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                 color = colors.textSecondary
             )
             if (submission.rejectionReason.isNotBlank()) {

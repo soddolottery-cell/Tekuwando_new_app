@@ -434,6 +434,35 @@ object AnnouncementTimeUtils {
             clean.take(19)
         }
     }
+
+    fun formatReadableDate(raw: String): String {
+        val clean = raw.trim()
+        if (clean.isBlank()) return ""
+        val iso = clean.substringBefore('T').take(10)
+        return runCatching {
+            val parser = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply { isLenient = false }
+            val formatter = java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.US)
+            parser.parse(iso)?.let { formatter.format(it) } ?: iso
+        }.getOrDefault(iso)
+    }
+
+    fun formatReadableDateTime(raw: String): String {
+        val clean = raw.trim()
+        if (clean.isBlank()) return ""
+        val dateLabel = formatReadableDate(clean)
+        val timePart = if (clean.contains("T")) {
+            clean.substringAfter('T').take(5)
+        } else if (clean.contains(" ") && clean.length >= 16) {
+            clean.substringAfter(' ').take(5)
+        } else {
+            ""
+        }
+        return if (timePart.length == 5 && timePart.contains(':')) {
+            "$dateLabel · $timePart"
+        } else {
+            dateLabel
+        }
+    }
 }
 
 object BillingPeriodResolver {

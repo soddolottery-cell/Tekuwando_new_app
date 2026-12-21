@@ -70,6 +70,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.core.network.AnnouncementTimeUtils
 import com.example.core.network.StudentApplication
 import com.example.core.network.SubmissionStatus
 import com.example.ui.components.AcademyCompactHeader
@@ -463,8 +464,8 @@ private fun ApplicationReviewCard(
 
             if (application.submittedAt.isNotBlank()) {
                 Text(
-                    text = "Submitted: ${application.submittedAt.take(19)}",
-                    style = MaterialTheme.typography.bodySmall,
+                    text = "Submitted: ${AnnouncementTimeUtils.formatReadableDateTime(application.submittedAt)}",
+                    style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                     color = colors.textSecondary
                 )
             }
@@ -473,7 +474,7 @@ private fun ApplicationReviewCard(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     HorizontalDivider(color = colors.divider)
                     if (application.dateOfBirth.isNotBlank()) {
-                        Text("Date of Birth: ${application.dateOfBirth}", style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
+                        Text("Date of Birth: ${AnnouncementTimeUtils.formatReadableDate(application.dateOfBirth)}", style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
                     }
                     if (application.gender.isNotBlank()) {
                         Text("Gender: ${application.gender}", style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)

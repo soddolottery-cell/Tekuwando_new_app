@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -178,7 +179,7 @@ fun StudentPaymentHistoryScreen(
                 if (submissions.isNotEmpty()) {
                     item {
                         Surface(
-                            shape = RoundedCornerShape(16.dp),
+                            shape = RoundedCornerShape(18.dp),
                             color = colors.cardSurface,
                             border = BorderStroke(1.dp, colors.divider),
                             modifier = Modifier
@@ -188,20 +189,42 @@ fun StudentPaymentHistoryScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(14.dp),
+                                    .padding(16.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    Text("VERIFIED PAYMENTS", style = MaterialTheme.typography.labelSmall, color = colors.textSecondary)
-                                    Text(
-                                        text = formatCurrency(approvedTotal, state.portalData?.currency ?: "ETB"),
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontFamily = JetBrainsMonoFontFamily,
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = colors.brandHeading
-                                    )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = colors.successBg
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Verified,
+                                            contentDescription = null,
+                                            tint = colors.successFg,
+                                            modifier = Modifier
+                                                .padding(9.dp)
+                                                .size(20.dp)
+                                        )
+                                    }
+                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "Verified payments",
+                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium),
+                                            color = colors.textSecondary
+                                        )
+                                        Text(
+                                            text = formatCurrency(approvedTotal, state.portalData?.currency ?: "ETB"),
+                                            style = MaterialTheme.typography.titleLarge.copy(
+                                                fontWeight = FontWeight.Bold,
+                                                fontFeatureSettings = "tnum"
+                                            ),
+                                            color = colors.brandHeading
+                                        )
+                                    }
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Surface(shape = RoundedCornerShape(50), color = colors.successBg) {
@@ -287,7 +310,7 @@ private fun StudentPaymentSubmissionCard(
         SubmissionStatus.PENDING -> Triple(colors.warningBg, colors.warningFg, "Pending")
     }
     Card(
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, colors.divider),
@@ -311,8 +334,8 @@ private fun StudentPaymentSubmissionCard(
                 Text(
                     text = submission.amount?.let { formatCurrency(it, submission.currency) } ?: "Payment Receipt",
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum"
                     ),
                     color = colors.brandHeading
                 )

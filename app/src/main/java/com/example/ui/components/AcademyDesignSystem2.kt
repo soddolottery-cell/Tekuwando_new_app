@@ -103,7 +103,7 @@ fun AcademySurfaceCard(
 @Composable
 fun AcademyHeroNavyCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 18.dp,
+    cornerRadius: Dp = 20.dp,
     contentPadding: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -111,15 +111,20 @@ fun AcademyHeroNavyCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        colors = CardDefaults.cardColors(containerColor = NavyDeep),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.dp, com.example.ui.theme.AcademyNavyBorder)
+        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.24f))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        colors = listOf(NavyElevated, NavyDeep)
+                    )
+                )
                 .padding(contentPadding),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )
     }
@@ -440,7 +445,10 @@ fun AcademyProgressBar(
     label: String,
     modifier: Modifier = Modifier,
     valueLabel: String? = null,
-    fillColor: Color = GoldPrimary
+    fillColor: Color = GoldPrimary,
+    labelColor: Color? = null,
+    valueColor: Color? = null,
+    trackColor: Color? = null
 ) {
     val colors = AcademyTheme.colors
     val animatedProgress by animateFloatAsState(
@@ -460,27 +468,30 @@ fun AcademyProgressBar(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.textPrimary,
+                color = labelColor ?: colors.textPrimary,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = valueLabel ?: "${(animatedProgress * 100).toInt()}%",
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFamily = JetBrainsMonoFontFamily,
                     fontWeight = FontWeight.Bold
                 ),
-                color = colors.brandHeading
+                color = valueColor ?: colors.brandHeading,
+                maxLines = 1
             )
         }
         LinearProgressIndicator(
             progress = { animatedProgress },
             color = fillColor,
-            trackColor = colors.surfaceSubtle,
+            trackColor = trackColor ?: colors.surfaceSubtle,
             strokeCap = StrokeCap.Round,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
+                .height(7.dp)
                 .clip(RoundedCornerShape(50))
         )
     }

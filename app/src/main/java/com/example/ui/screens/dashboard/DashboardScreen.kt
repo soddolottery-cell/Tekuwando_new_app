@@ -33,8 +33,8 @@ import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.PauseCircle
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.UploadFile
@@ -553,7 +553,7 @@ private fun buildRoleQuickActions(
         add(QuickActionSpec("Payment Review", state.pendingPaymentsCount?.let { "$it pending" } ?: "Verify receipts", Icons.AutoMirrored.Filled.ReceiptLong, !state.permissions.canReviewApplications, "qa_payments", onNavigateToPaymentReview))
     }
     if (state.permissions.canManageExams) {
-        add(QuickActionSpec("Exams & Alerts", "Publish & notify", Icons.Default.Quiz, false, "qa_admin_exams", onNavigateToAdminExams))
+        add(QuickActionSpec("Exams & Alerts", "Publish & notify", Icons.Default.School, false, "qa_admin_exams", onNavigateToAdminExams))
     }
     if (state.permissions.canRecordAttendance) {
         add(QuickActionSpec("Attendance Roll", "Daily class check", Icons.Default.FactCheck, !state.permissions.canReviewApplications && !state.permissions.canReviewPayments, "qa_attendance_mgmt", onNavigateToAttendanceMgmt))

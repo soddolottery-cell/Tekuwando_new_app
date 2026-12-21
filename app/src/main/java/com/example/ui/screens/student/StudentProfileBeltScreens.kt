@@ -1,9 +1,6 @@
 package com.example.ui.screens.student
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,14 +19,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContactEmergency
@@ -37,9 +32,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FamilyRestroom
-import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.MonitorWeight
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
@@ -66,7 +59,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -105,6 +97,8 @@ import com.example.ui.theme.AcademyTextSecondary
 import com.example.ui.theme.AcademyTheme
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.PureWhite
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 @Composable
 fun StudentProfileViewScreen(
@@ -348,7 +342,7 @@ fun StudentProfileViewScreen(
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             border = BorderStroke(
                                 1.dp,
-                                if (colors.isDark) AcademyNavyBorder else AcademyNavySecondary.copy(alpha = 0.25f)
+                                AcademyGoldPrimary.copy(alpha = if (colors.isDark) 0.28f else 0.22f)
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -359,18 +353,11 @@ fun StudentProfileViewScreen(
                                     .fillMaxWidth()
                                     .background(
                                         Brush.linearGradient(
-                                            colors = listOf(AcademyNavySecondary, AcademyNavyElevated.copy(alpha = 0.94f)),
+                                            colors = listOf(AcademyNavySecondary, AcademyNavyElevated),
                                             start = Offset(0f, 0f),
                                             end = Offset(900f, 700f)
                                         )
                                     )
-                                    .drawBehind {
-                                        drawCircle(
-                                            color = AcademyGoldPrimary.copy(alpha = 0.12f),
-                                            radius = size.maxDimension * 0.55f,
-                                            center = Offset(size.width * 0.92f, size.height * 0.08f)
-                                        )
-                                    }
                                     .padding(18.dp)
                             ) {
                                 Column(
@@ -478,7 +465,7 @@ fun StudentProfileViewScreen(
                                         HeroStatColumn(
                                             label = "Telegram",
                                             value = if (student.telegramLinked) "Linked" else "Unlinked",
-                                            valueColor = if (student.telegramLinked) AcademySuccess else AcademyTextSecondary,
+                                            valueColor = if (student.telegramLinked) AcademySuccess else PureWhite.copy(alpha = 0.78f),
                                             modifier = Modifier.weight(0.95f)
                                         )
                                     }
@@ -512,17 +499,15 @@ fun StudentProfileViewScreen(
                             }
                         }
 
-                        // 2. Clean inset-grouped Account & Personal Details
+                        // 2. Clean inset-grouped Account & Personal Details (no duplicated Group row)
                         ProfileInfoGroupCard(title = "PERSONAL DETAILS") {
                             FintechInfoRow(Icons.Default.School, "Coach", resolvedCoach)
                             InfoRowDivider()
-                            FintechInfoRow(Icons.Default.Groups, "Group", student.trainingGroup.ifBlank { "General" })
+                            FintechInfoRow(Icons.Default.CalendarToday, "Birth Date", formatHumanDate(student.dateOfBirth))
                             InfoRowDivider()
-                            FintechInfoRow(Icons.Default.CalendarToday, "Birth Date", student.dateOfBirth.ifBlank { "—" }, isMono = student.dateOfBirth.isNotBlank())
+                            FintechInfoRow(Icons.Default.CalendarToday, "Joined", formatHumanDate(student.registrationDate))
                             InfoRowDivider()
-                            FintechInfoRow(Icons.Default.CalendarToday, "Joined", student.registrationDate.ifBlank { "—" }, isMono = student.registrationDate.isNotBlank())
-                            InfoRowDivider()
-                            FintechInfoRow(Icons.Default.Person, "Gender", student.gender.ifBlank { "—" })
+                            FintechInfoRow(Icons.Default.Person, "Gender", formatGenderLabel(student.gender))
                             if (student.weightKg != null && student.weightKg > 0.0) {
                                 InfoRowDivider()
                                 FintechInfoRow(Icons.Default.MonitorWeight, "Weight", "${student.weightKg} kg", isMono = true)
@@ -594,8 +579,8 @@ private fun HeroStatColumn(
         Text(
             text = value,
             style = MaterialTheme.typography.labelLarge.copy(
-                fontFamily = JetBrainsMonoFontFamily,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                fontFeatureSettings = "tnum"
             ),
             color = valueColor,
             maxLines = 1,
@@ -712,3 +697,21 @@ private fun FintechInfoRow(
         )
     }
 }
+
+private fun formatHumanDate(raw: String): String {
+    val clean = raw.trim()
+    if (clean.isBlank()) return "—"
+    val datePrefix = clean.substringBefore('T').take(10)
+    return runCatching {
+        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
+        val parsed = parser.parse(datePrefix) ?: return@runCatching clean
+        SimpleDateFormat("MMM d, yyyy", Locale.US).format(parsed)
+    }.getOrElse { clean }
+}
+
+private fun formatGenderLabel(raw: String): String {
+    val clean = raw.trim()
+    if (clean.isBlank()) return "—"
+    return clean.lowercase(Locale.US).replaceFirstChar { it.titlecase(Locale.US) }
+}
+

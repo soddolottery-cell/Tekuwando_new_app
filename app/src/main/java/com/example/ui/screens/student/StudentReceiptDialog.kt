@@ -57,7 +57,7 @@ import com.example.ui.theme.GoldBright
 import com.example.ui.theme.GoldPrimary
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NavyDeep
-import com.example.ui.theme.NavySurface
+import com.example.ui.theme.NavyElevated
 import com.example.ui.theme.PureWhite
 
 @Composable
@@ -90,8 +90,8 @@ fun PaymentReceiptDetailDialog(
         Card(
             shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
-            border = BorderStroke(1.2.dp, GoldPrimary.copy(alpha = 0.65f)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+            border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.42f)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 24.dp)
@@ -102,7 +102,7 @@ fun PaymentReceiptDetailDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Brush.linearGradient(colors = listOf(NavyDeep, NavySurface)))
+                        .background(Brush.linearGradient(colors = listOf(NavyElevated, NavyDeep)))
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically

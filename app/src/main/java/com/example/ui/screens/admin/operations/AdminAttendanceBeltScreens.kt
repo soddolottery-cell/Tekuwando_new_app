@@ -121,7 +121,7 @@ fun AdminAttendanceScreen(
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                         border = BorderStroke(1.dp, colors.divider),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         val sessionFieldColors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = colors.brandHeading,
@@ -274,7 +274,7 @@ fun AdminAttendanceScreen(
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                                 border = BorderStroke(1.dp, colors.divider),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -404,7 +404,7 @@ fun AdminBeltManagementScreen(
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                         border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.5f)),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp)
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -491,7 +491,7 @@ fun AdminBeltManagementScreen(
                                 shape = RoundedCornerShape(16.dp),
                                 colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
                                 border = BorderStroke(1.dp, colors.divider),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 1.5.dp),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { onOpenStudentProfile(student.studentId) }

@@ -304,36 +304,55 @@ private fun StudentModuleCard(
     val colors = AcademyTheme.colors
     Card(
         modifier = modifier
-            .heightIn(min = 60.dp)
+            .heightIn(min = 96.dp)
             .testTag(tile.testTag)
             .clickable(onClick = tile.onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, colors.divider)
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 11.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(tile.iconBg),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = tile.icon,
-                    contentDescription = tile.title,
-                    tint = tile.iconFg,
-                    modifier = Modifier.size(19.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(tile.iconBg),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = tile.icon,
+                        contentDescription = tile.title,
+                        tint = tile.iconFg,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(26.dp)
+                        .clip(CircleShape)
+                        .background(colors.surfaceSubtle),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
             }
-            Column(modifier = Modifier.weight(1f)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = tile.title,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
@@ -349,12 +368,6 @@ private fun StudentModuleCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = colors.textSecondary.copy(alpha = 0.65f),
-                modifier = Modifier.size(16.dp)
-            )
         }
     }
 }
@@ -368,13 +381,15 @@ internal fun UpcomingItemRowCard(
     badgeTone: AcademyBadgeTone = AcademyBadgeTone.INFO,
     icon: ImageVector,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    iconBg: Color? = null,
+    iconFg: Color? = null
 ) {
     val colors = AcademyTheme.colors
     AcademySurfaceCard(
         modifier = modifier,
         onClick = onClick,
-        cornerRadius = 16.dp,
+        cornerRadius = 18.dp,
         contentPadding = 14.dp
     ) {
         Row(
@@ -385,14 +400,14 @@ internal fun UpcomingItemRowCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.goldChipBg),
+                    .clip(CircleShape)
+                    .background(iconBg ?: colors.goldChipBg),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = eyebrow,
-                    tint = colors.goldChipFg,
+                    tint = iconFg ?: colors.goldChipFg,
                     modifier = Modifier.size(20.dp)
                 )
             }
