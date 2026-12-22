@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - name: Generate temporary recovery signing key
         run: |
           keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
@@ -34,8 +34,7 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
-      - name: Run Android unit tests (non-blocking while legacy test failures are investigated)
-        continue-on-error: true
+      - name: Run Android unit tests (required release gate)
         run: |
           ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
 
@@ -48,7 +47,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - name: Restore permanent release signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.BTAA_KEYSTORE_BASE64 }}
