@@ -113,6 +113,19 @@ class SelfRegistrationValidationTest {
     }
 
     @Test
+    fun `registration review validates PIN length and confirmation`() {
+        val vm = StudentSelfRegisterViewModel(ExpansionFakeRepository())
+        val copy = RegistrationCopy.of(AcademyLanguage.EN)
+        vm.onPinChange("1234"); vm.onConfirmPinChange("1234")
+        assertNotNull(vm.validateStep(4, copy).pin)
+        vm.onPinChange("123456"); vm.onConfirmPinChange("654321")
+        assertNotNull(vm.validateStep(4, copy).confirmPin)
+        vm.onConfirmPinChange("123456")
+        assertNull(vm.validateStep(4, copy).pin)
+        assertNull(vm.validateStep(4, copy).confirmPin)
+    }
+
+    @Test
     fun `capitalizeWords preserves Amharic script and capitalizes Latin names`() {
         assertEquals("Ambisa Girma", SelfRegistrationValidation.capitalizeWords("ambisa girma"))
         assertEquals("አምቢሳ ግርማ", SelfRegistrationValidation.capitalizeWords("አምቢሳ ግርማ"))
