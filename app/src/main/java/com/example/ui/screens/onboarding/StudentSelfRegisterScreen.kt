@@ -76,6 +76,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -837,6 +838,13 @@ private fun Step4Review(
                 }
             }
         )
+
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(copy.pinSectionTitle, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), color = colors.inkPrimary)
+            Text(copy.pinHelper, style = DojoProfileType.caption, color = colors.inkMuted)
+            RegistrationTextField(value = state.pin, onValueChange = viewModel::onPinChange, label = copy.pinLabel, colors = colors, errorText = state.fieldErrors.pin, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Next), visualTransformation = PasswordVisualTransformation(), modifier = Modifier.testTag("self_reg_pin"))
+            RegistrationTextField(value = state.confirmPin, onValueChange = viewModel::onConfirmPinChange, label = copy.confirmPinLabel, colors = colors, errorText = state.fieldErrors.confirmPin, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done), visualTransformation = PasswordVisualTransformation(), modifier = Modifier.testTag("self_reg_confirm_pin"))
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
