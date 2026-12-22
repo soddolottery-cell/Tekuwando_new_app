@@ -26,18 +26,20 @@ data class RegistrationFieldErrors(
     val guardianPhone: String? = null,
     val guardianConsent: String? = null,
     val weightKg: String? = null,
-    val consentTerms: String? = null
+    val consentTerms: String? = null,
+    val pin: String? = null,
+    val confirmPin: String? = null
 ) {
     fun hasAny(): Boolean = listOf(
         firstName, fatherName, grandfatherName, dateOfBirth, gender,
         phone, emergencyContact, emergencyRelationship, emergencyPhone,
-        guardianName, guardianPhone, guardianConsent, weightKg, consentTerms
+        guardianName, guardianPhone, guardianConsent, weightKg, consentTerms, pin, confirmPin
     ).any { !it.isNullOrBlank() }
 
     fun firstErrorMessage(): String? = listOf(
         firstName, fatherName, grandfatherName, dateOfBirth, gender,
         phone, emergencyContact, emergencyRelationship, emergencyPhone,
-        guardianName, guardianPhone, guardianConsent, weightKg, consentTerms
+        guardianName, guardianPhone, guardianConsent, weightKg, consentTerms, pin, confirmPin
     ).firstOrNull { !it.isNullOrBlank() }
 }
 
@@ -65,6 +67,8 @@ data class StudentSelfRegisterUiState(
     val priorStyle: String = "",
     val priorBelt: String = "",
     val consentTerms: Boolean = false,
+    val pin: String = "",
+    val confirmPin: String = "",
     val hasLoadedDraft: Boolean = false,
     val fieldErrors: RegistrationFieldErrors = RegistrationFieldErrors(),
     val isSubmitting: Boolean = false,
@@ -242,12 +246,11 @@ class StudentSelfRegisterViewModel(
     fun onPriorStyleChange(v: String) = _uiState.update { it.copy(priorStyle = v.take(50)) }
     fun onPriorBeltChange(v: String) = _uiState.update { it.copy(priorBelt = v) }
     fun onConsentTermsChange(checked: Boolean) = _uiState.update {
-        it.copy(
-            consentTerms = checked,
-            fieldErrors = it.fieldErrors.copy(consentTerms = null),
-            errorMessage = null
-        )
+        it.copy(consentTerms = checked, fieldErrors = it.fieldErrors.copy(consentTerms = null), errorMessage = null)
     }
+    // Never persist a PIN in the local registration draft.
+    fun onPinChange(value: String) = _uiState.update { it.copy(pin = value.filter(Char::isDigit).take(8), fieldErrors = it.fieldErrors.copy(pin = null, confirmPin = null), errorMessage = null) }
+    fun onConfirmPinChange(value: String) = _uiState.update { it.copy(confirmPin = value.filter(Char::isDigit).take(8), fieldErrors = it.fieldErrors.copy(confirmPin = null), errorMessage = null) }
 
     fun validateStep1Blur(field: String, copy: RegistrationCopy) {
         val s = _uiState.value
@@ -306,7 +309,9 @@ class StudentSelfRegisterViewModel(
             }
             else -> RegistrationFieldErrors(
                 consentTerms = if (!s.consentTerms) copy.errConsentRequired else null,
-                guardianConsent = if (s.isMinor && !s.guardianConsent) copy.errGuardianConsent else null
+                guardianConsent = if (s.isMinor && !s.guardianConsent) copy.errGuardianConsent else null,
+                pin = if (s.pin.length !in 5..8) copy.errPinLength else null,
+                confirmPin = when { s.confirmPin.length !in 5..8 -> copy.errPinLength; s.confirmPin != s.pin -> copy.errPinMismatch; else -> null }
             )
         }
     }
@@ -401,6 +406,7 @@ class StudentSelfRegisterViewModel(
                     weightKg = weight,
                     emergencyContact = s.emergencyContact.trim(),
                     emergencyPhone = e164EmergencyPhone,
+                    password = s.pin,
                     preferredGroup = if (s.isMinor) "Youth" else "",
                     notes = combinedNotes
                 )
