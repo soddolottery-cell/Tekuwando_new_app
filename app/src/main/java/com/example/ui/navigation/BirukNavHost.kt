@@ -1063,7 +1063,7 @@ private fun BirukStaffNavHost(
 
     NavHost(
         navController = navController,
-        startDestination = AppRoutes.ROUTE_DASHBOARD,
+        startDestination = if (permissions.canViewDashboard) AppRoutes.ROUTE_DASHBOARD else AppRoutes.ROUTE_STUDENTS,
         enterTransition = {
             fadeIn(tween(220, easing = FastOutSlowInEasing)) +
                 slideInHorizontally(tween(220, easing = FastOutSlowInEasing)) { it / 22 }
