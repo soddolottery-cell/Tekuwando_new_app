@@ -17,6 +17,7 @@ object AcademyOpsJsonParsers {
             }
             put("emergencyContact", req.emergencyContact.trim())
             put("emergencyPhone", req.emergencyPhone.trim())
+            put("password", req.password)
             if (req.preferredGroup.isNotBlank()) {
                 put("preferredGroup", req.preferredGroup.trim())
             }
