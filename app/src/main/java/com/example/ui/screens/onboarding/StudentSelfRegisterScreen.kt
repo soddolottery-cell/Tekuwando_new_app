@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -105,6 +106,8 @@ data class StudentSelfRegisterUiState(
     val previousExperience: String = "",
     val preferredGroup: String = "",
     val notes: String = "",
+    val password: String = "",
+    val confirmPassword: String = "",
     val isSubmitting: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null
@@ -130,6 +133,8 @@ class StudentSelfRegisterViewModel(
     fun onPreviousExperienceChange(v: String) = _uiState.update { it.copy(previousExperience = v, errorMessage = null, successMessage = null) }
     fun onPreferredGroupChange(v: String) = _uiState.update { it.copy(preferredGroup = v, errorMessage = null, successMessage = null) }
     fun onNotesChange(v: String) = _uiState.update { it.copy(notes = v, errorMessage = null, successMessage = null) }
+    fun onPasswordChange(v: String) = _uiState.update { it.copy(password = v.take(8), errorMessage = null, successMessage = null) }
+    fun onConfirmPasswordChange(v: String) = _uiState.update { it.copy(confirmPassword = v.take(8), errorMessage = null, successMessage = null) }
 
     fun submit() {
         val s = _uiState.value
@@ -140,6 +145,8 @@ class StudentSelfRegisterViewModel(
         val dob = s.dateOfBirth.trim()
         val emName = s.emergencyContact.trim()
         val emPhone = s.emergencyPhone.trim()
+        val password = s.password
+        val confirmPassword = s.confirmPassword
         val weight = s.weightKgInput.trim().takeIf { it.isNotEmpty() }?.let { raw ->
             val parsed = raw.toDoubleOrNull()
             if (parsed == null || parsed <= 5.0 || parsed > 250.0) {
@@ -164,6 +171,14 @@ class StudentSelfRegisterViewModel(
             }
             emName.isBlank() || emPhone.length < 9 -> {
                 _uiState.update { it.copy(errorMessage = "Emergency contact name and phone number are required.") }
+                return
+            }
+            password.length !in 5..8 -> {
+                _uiState.update { it.copy(errorMessage = "Password must be 5–8 characters.") }
+                return
+            }
+            password != confirmPassword -> {
+                _uiState.update { it.copy(errorMessage = "Passwords do not match. Please confirm your password.") }
                 return
             }
         }
@@ -191,7 +206,8 @@ class StudentSelfRegisterViewModel(
                     emergencyContact = emName,
                     emergencyPhone = emPhone,
                     preferredGroup = s.preferredGroup,
-                    notes = combinedNotes
+                    notes = combinedNotes,
+                    password = password
                 )
             )
             when (res) {
@@ -199,7 +215,7 @@ class StudentSelfRegisterViewModel(
                     _uiState.update {
                         it.copy(
                             isSubmitting = false,
-                            successMessage = "Application submitted for ${res.data.fullName}. Once an administrator approves it, your permanent 5-digit Student ID will be issued."
+                            successMessage = "Application submitted for ${res.data.fullName}. After administrator approval, your permanent 5-digit Student ID will be issued and your chosen password will become active."
                         )
                     }
                 }
@@ -629,6 +645,36 @@ fun StudentSelfRegisterScreen(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                         modifier = Modifier.testTag("self_reg_notes")
+                    )
+
+                    AcademyFormTextField(
+                        value = state.password,
+                        onValueChange = viewModel::onPasswordChange,
+                        label = tr("Create Password (5–8 characters) *", "የይለፍ ቃል ይፍጠሩ (5–8 ቁምፊ) *", "Jecha Darbii Uumi (5–8) *"),
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(FocusDirection.Down) }),
+                        modifier = Modifier.testTag("self_reg_password")
+                    )
+
+                    AcademyFormTextField(
+                        value = state.confirmPassword,
+                        onValueChange = viewModel::onConfirmPasswordChange,
+                        label = tr("Confirm Password *", "የይለፍ ቃል ድጋሚ ያስገቡ *", "Jecha Darbii Mirkaneessi *"),
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
+                        modifier = Modifier.testTag("self_reg_confirm_password")
+                    )
+
+                    Text(
+                        text = tr(
+                            "Your password is securely hashed by the academy server and will only work after your application is approved.",
+                            "የይለፍ ቃልዎ በአካዳሚው ሰርቨር በደህና ይጠበቃል፤ ማመልከቻዎ ከጸደቀ በኋላ ብቻ ይሰራል።",
+                            "Jecha darbii keessan nageenyaan kuufama; erga iyyannoon keessan ragga'ee booda qofa ni hojjeta."
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (colors.isDark) AcademyTextSecondary else colors.textSecondary
                     )
 
                     Text(
