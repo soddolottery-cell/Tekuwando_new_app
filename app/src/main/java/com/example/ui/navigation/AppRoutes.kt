@@ -70,6 +70,7 @@ object StudentRoutes {
     const val NOTIFICATION_DETAIL = "student_notification_detail"
     const val ACCOUNT = "student_account_settings"
     const val CHANGE_PASSWORD = "student_change_password"
+    const val COACH = "student_meet_coach"
 }
 
 data class TopLevelDestination(

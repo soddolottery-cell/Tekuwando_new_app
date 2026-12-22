@@ -343,7 +343,7 @@ class Phase8ResponsiveAccessibilityQaTests {
             .performClick()
 
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText(AcademyTextPack.of(AcademyLanguage.OM).skip).assertIsDisplayed()
+        composeTestRule.onNodeWithText(AcademyTextPack.of(AcademyLanguage.OM).skip, ignoreCase = true).assertIsDisplayed()
     }
 
     @Test

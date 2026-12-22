@@ -74,8 +74,7 @@ class Phase3OnboardingAuthDashboardTests {
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag("branded_splash_screen").assertIsDisplayed()
-        composeTestRule.onNodeWithText("BIRUK TAEKWONDO ACADEMY").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Discipline • Honor • Excellence").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Biruk Taekwondo Academy").assertIsDisplayed()
     }
 
     @Test
@@ -101,21 +100,21 @@ class Phase3OnboardingAuthDashboardTests {
         composeTestRule.waitForIdle()
 
         // Slide 1
-        composeTestRule.onNodeWithText("Welcome to Biruk Taekwondo Academy").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Welcome to Biruk").assertIsDisplayed()
         composeTestRule.onNodeWithTag("onboarding_language_toggle").performClick()
         assertEquals(1, toggled)
 
         // Advance to Slide 2
         composeTestRule.onNodeWithTag("onboarding_get_started_button").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Track your training, attendance and belt progress").assertIsDisplayed()
+        composeTestRule.onNodeWithText("See every step to black belt").assertIsDisplayed()
 
         // Advance to Slide 3
         composeTestRule.onNodeWithTag("onboarding_get_started_button").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Stay connected with coaches, payments and academy announcements").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Never miss a class or a fee").assertIsDisplayed()
 
-        // Finish on Get Started
+        // Finish on Sign in
         composeTestRule.onNodeWithTag("onboarding_get_started_button").performClick()
         composeTestRule.waitForIdle()
         assertTrue(completed)
@@ -138,8 +137,8 @@ class Phase3OnboardingAuthDashboardTests {
         }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithText("Welcome Back", ignoreCase = true).performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText("Student ID, phone or email").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Welcome back", ignoreCase = true).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("ID, phone or email").assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("login_password_input").performScrollTo().performTextInput("taekwondo123")
         composeTestRule.onNodeWithTag("toggle_password_visibility").performScrollTo().performClick()

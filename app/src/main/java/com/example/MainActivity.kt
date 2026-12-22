@@ -63,21 +63,22 @@ import com.example.core.auth.AuthState
 import com.example.core.i18n.AcademyLanguage
 import com.example.core.i18n.AcademyThemeMode
 import com.example.core.i18n.LocalAcademyText
-import com.example.ui.components.AcademyLogoBadge
 import com.example.ui.components.AppUpdateDialog
+import com.example.ui.components.MidnightBrandLogo
 import com.example.ui.navigation.AuthenticatedShell
 import com.example.ui.screens.login.LoginScreen
 import com.example.ui.screens.login.LoginViewModel
+import com.example.ui.screens.onboarding.FirstRunCopy
 import com.example.ui.screens.onboarding.OnboardingScreen
 import com.example.ui.screens.onboarding.PasswordRecoveryScreen
 import com.example.ui.screens.onboarding.PasswordRecoveryViewModel
 import com.example.ui.screens.onboarding.StudentSelfRegisterScreen
 import com.example.ui.screens.onboarding.StudentSelfRegisterViewModel
+import com.example.ui.screens.onboarding.rememberReduceMotion
 import com.example.ui.theme.BirukTaekwondoTheme
-import com.example.ui.theme.GoldBright
-import com.example.ui.theme.GoldPrimary
+import com.example.ui.theme.MidnightMotion
+import com.example.ui.theme.MidnightPalette
 import com.example.ui.theme.NavyDeep
-import com.example.ui.theme.PureWhite
 
 private enum class UnauthScreen {
     ONBOARDING,
@@ -108,19 +109,33 @@ class MainActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
 
             BirukTaekwondoTheme(language = language, darkTheme = isDark) {
+                val authState by appContainer.sessionManager.authState.collectAsStateWithLifecycle()
+                var currentUnauthScreen by remember(onboardingCompleted) {
+                    mutableStateOf(
+                        if (onboardingCompleted) UnauthScreen.LOGIN else UnauthScreen.ONBOARDING
+                    )
+                }
+
+                // Ensure crisp light status-bar icons over dark hero art (Splash / Onboarding)
+                val forceLightStatusBar = authState is AuthState.Restoring ||
+                    (authState is AuthState.Unauthenticated && currentUnauthScreen == UnauthScreen.ONBOARDING)
                 androidx.compose.runtime.SideEffect {
                     val transparent = android.graphics.Color.TRANSPARENT
-                    val barStyle = if (isDark) {
+                    val statusStyle = if (isDark || forceLightStatusBar) {
+                        SystemBarStyle.dark(transparent)
+                    } else {
+                        SystemBarStyle.light(transparent, transparent)
+                    }
+                    val navStyle = if (isDark || authState is AuthState.Restoring) {
                         SystemBarStyle.dark(transparent)
                     } else {
                         SystemBarStyle.light(transparent, transparent)
                     }
                     enableEdgeToEdge(
-                        statusBarStyle = barStyle,
-                        navigationBarStyle = barStyle
+                        statusBarStyle = statusStyle,
+                        navigationBarStyle = navStyle
                     )
                 }
-                val authState by appContainer.sessionManager.authState.collectAsStateWithLifecycle()
 
                 AnimatedContent(
                     targetState = authState,
@@ -144,11 +159,7 @@ class MainActivity : ComponentActivity() {
                         }
 
                         is AuthState.Unauthenticated -> {
-                            var currentScreen by remember(onboardingCompleted) {
-                                mutableStateOf(
-                                    if (onboardingCompleted) UnauthScreen.LOGIN else UnauthScreen.ONBOARDING
-                                )
-                            }
+                            val currentScreen = currentUnauthScreen
                             AnimatedContent(
                                 targetState = currentScreen,
                                 transitionSpec = {
@@ -176,15 +187,18 @@ class MainActivity : ComponentActivity() {
                                         OnboardingScreen(
                                             onCompleteToLogin = {
                                                 scope.launch { appContainer.sessionManager.setOnboardingCompleted(true) }
-                                                currentScreen = UnauthScreen.LOGIN
+                                                currentUnauthScreen = UnauthScreen.LOGIN
                                             },
                                             onOpenSelfRegister = {
                                                 scope.launch { appContainer.sessionManager.setOnboardingCompleted(true) }
-                                                currentScreen = UnauthScreen.SELF_REGISTER
+                                                currentUnauthScreen = UnauthScreen.SELF_REGISTER
                                             },
                                             onToggleLanguage = {
                                                 scope.launch { appContainer.sessionManager.setLanguageCode(language.next().code) }
                                             },
+                                            onSelectLanguage = { selected ->
+                                                scope.launch { appContainer.sessionManager.setLanguageCode(selected.code) }
+                                            }
                                         )
                                     }
 
@@ -196,9 +210,9 @@ class MainActivity : ComponentActivity() {
                                             viewModel = loginViewModel,
                                             sessionBannerMessage = state.bannerMessage,
                                             onClearSessionBanner = { appContainer.sessionManager.clearBannerMessage() },
-                                            onOpenOnboarding = { currentScreen = UnauthScreen.ONBOARDING },
-                                            onOpenSelfRegister = { currentScreen = UnauthScreen.SELF_REGISTER },
-                                            onOpenPasswordRecovery = { currentScreen = UnauthScreen.PASSWORD_RECOVERY },
+                                            onOpenOnboarding = null,
+                                            onOpenSelfRegister = { currentUnauthScreen = UnauthScreen.SELF_REGISTER },
+                                            onOpenPasswordRecovery = { currentUnauthScreen = UnauthScreen.PASSWORD_RECOVERY },
                                             onToggleLanguage = {
                                                 scope.launch { appContainer.sessionManager.setLanguageCode(language.next().code) }
                                             },
@@ -214,7 +228,7 @@ class MainActivity : ComponentActivity() {
                                         )
                                         StudentSelfRegisterScreen(
                                             viewModel = vm,
-                                            onBack = { currentScreen = UnauthScreen.LOGIN }
+                                            onBack = { currentUnauthScreen = UnauthScreen.LOGIN }
                                         )
                                     }
 
@@ -224,7 +238,7 @@ class MainActivity : ComponentActivity() {
                                         )
                                         PasswordRecoveryScreen(
                                             viewModel = vm,
-                                            onBack = { currentScreen = UnauthScreen.LOGIN }
+                                            onBack = { currentUnauthScreen = UnauthScreen.LOGIN }
                                         )
                                     }
                                 }
@@ -247,91 +261,53 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun BrandedSplashScreen(modifier: Modifier = Modifier) {
-    val logoScale = remember { Animatable(0.86f) }
-    val contentAlpha = remember { Animatable(0f) }
+    val reduceMotion = rememberReduceMotion()
+    val drawProgress = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    val palette = MidnightPalette.Dark
 
-    LaunchedEffect(Unit) {
-        launch {
-            logoScale.animateTo(
+    LaunchedEffect(reduceMotion) {
+        if (!reduceMotion) {
+            drawProgress.animateTo(
                 targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessLow
+                animationSpec = tween(
+                    durationMillis = MidnightMotion.SPLASH_DRAW_MS,
+                    easing = MidnightMotion.EmphasizedDecelerate
                 )
             )
-        }
-        launch {
-            contentAlpha.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
-            )
+        } else {
+            drawProgress.snapTo(1f)
         }
     }
 
-    val text = LocalAcademyText.current
+    val language = com.example.core.i18n.LocalAcademyLanguage.current
+    val copy = remember(language) { FirstRunCopy.of(language) }
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(NavyDeep)
-            .drawBehind {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(GoldPrimary.copy(alpha = 0.14f), Color.Transparent),
-                        center = Offset(size.width * 0.5f, size.height * 0.44f),
-                        radius = size.minDimension * 0.55f
-                    ),
-                    center = Offset(size.width * 0.5f, size.height * 0.44f),
-                    radius = size.minDimension * 0.55f
-                )
-            }
+            .background(palette.ink)
             .testTag("branded_splash_screen"),
         contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 32.dp, vertical = 24.dp)
-                .alpha(contentAlpha.value),
+            modifier = Modifier.padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Surface(
-                shape = CircleShape,
-                color = NavyDeep,
-                border = BorderStroke(1.5.dp, GoldPrimary.copy(alpha = 0.55f)),
-                modifier = Modifier
-                    .size(112.dp)
-                    .graphicsLayer {
-                        scaleX = logoScale.value
-                        scaleY = logoScale.value
-                    }
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    AcademyLogoBadge(size = 94.dp)
-                }
-            }
-            Spacer(Modifier.height(4.dp))
+            MidnightBrandLogo(
+                size = 80.dp,
+                drawProgress = drawProgress.value,
+                showGlowUnderline = true,
+                reducedEffects = reduceMotion,
+                palette = palette
+            )
             Text(
-                text = text.academyTitle,
+                text = copy.brandName,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.6.sp
+                    fontWeight = FontWeight.SemiBold
                 ),
-                color = PureWhite,
+                color = palette.textPrimary,
                 textAlign = TextAlign.Center
-            )
-            Text(
-                text = text.tagline,
-                style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 0.8.sp),
-                color = GoldBright,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(10.dp))
-            CircularProgressIndicator(
-                color = GoldPrimary,
-                trackColor = GoldPrimary.copy(alpha = 0.18f),
-                strokeWidth = 2.5.dp,
-                modifier = Modifier.size(26.dp)
             )
         }
     }

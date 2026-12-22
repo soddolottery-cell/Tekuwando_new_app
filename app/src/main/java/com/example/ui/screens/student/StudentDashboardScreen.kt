@@ -70,7 +70,8 @@ fun StudentDashboardScreen(
     onOpenAccountSettings: () -> Unit,
     onOpenChangePassword: () -> Unit,
     onOpenAchievements: () -> Unit = {},
-    onOpenLearningCentre: () -> Unit = {}
+    onOpenLearningCentre: () -> Unit = {},
+    onOpenCoach: () -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val ethEnabled by viewModel.ethiopianCalendarEnabled.collectAsStateWithLifecycle()
@@ -232,6 +233,15 @@ fun StudentDashboardScreen(
                             beltAccent = beltAccent,
                             colors = colors,
                             onOpenBeltJourney = onOpenBeltProgress
+                        )
+                    }
+
+                    // b2) "From your coach" card routing to Meet Your Coach
+                    item {
+                        com.example.ui.components.CoachCard(
+                            onReadMore = onOpenCoach,
+                            palette = com.example.ui.theme.MidnightPalette.of(colors.isDark),
+                            modifier = Modifier.testTag("home_coach_card")
                         )
                     }
 

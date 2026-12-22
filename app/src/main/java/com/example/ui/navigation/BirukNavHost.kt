@@ -597,7 +597,8 @@ internal fun StudentPortalShell(
                     onOpenAccountSettings = { navController.navigate(StudentRoutes.ACCOUNT) },
                     onOpenChangePassword = { navController.navigate(StudentRoutes.CHANGE_PASSWORD) },
                     onOpenAchievements = { navController.navigate(StudentRoutes.ACHIEVEMENTS) },
-                    onOpenLearningCentre = { navController.navigate(StudentRoutes.LEARNING_CENTRE) }
+                    onOpenLearningCentre = { navController.navigate(StudentRoutes.LEARNING_CENTRE) },
+                    onOpenCoach = { navController.navigate(StudentRoutes.COACH) }
                 )
             }
             composable(StudentRoutes.TRAINING) {
@@ -713,6 +714,11 @@ internal fun StudentPortalShell(
             composable(StudentRoutes.ACHIEVEMENTS) {
                 StudentAchievementsScreen(
                     viewModel = studentVm,
+                    onBack = { navController.popBackStack() }
+                )
+            }
+            composable(StudentRoutes.COACH) {
+                com.example.ui.screens.student.MeetYourCoachScreen(
                     onBack = { navController.popBackStack() }
                 )
             }
@@ -872,35 +878,35 @@ internal fun AdaptiveShellScaffold(
 ) {
     val isDark = AcademyTheme.colors.isDark
     val barBg = when {
-        useWarmDojoChrome && isDark -> Color(0xFF0F172A)
+        useWarmDojoChrome && isDark -> com.example.ui.theme.MidnightPalette.Dark.surface1
         useWarmDojoChrome -> Color(0xFFF3EFE6)
-        else -> NavyDeep
+        else -> com.example.ui.theme.MidnightPalette.Dark.surface1
     }
     val canvasBg = when {
-        useWarmDojoChrome && isDark -> Color(0xFF0B1220)
+        useWarmDojoChrome && isDark -> com.example.ui.theme.MidnightPalette.Dark.ink
         useWarmDojoChrome -> Color(0xFFFAF7F2)
-        else -> NavyDeep
+        else -> com.example.ui.theme.MidnightPalette.Dark.ink
     }
     val borderCol = when {
-        useWarmDojoChrome && isDark -> Color(0xFF22304A)
+        useWarmDojoChrome && isDark -> com.example.ui.theme.MidnightPalette.Dark.hairline
         useWarmDojoChrome -> Color(0xFFE6E0D6)
-        else -> com.example.ui.theme.AcademyNavyBorder
+        else -> com.example.ui.theme.MidnightPalette.Dark.hairline
     }
     val selectedFg = when {
+        useWarmDojoChrome && isDark -> com.example.ui.theme.MidnightPalette.Dark.onGold
         useWarmDojoChrome && dojoAccentColor != null -> dojoAccentColor
-        useWarmDojoChrome && isDark -> Color(0xFFD4B248)
         useWarmDojoChrome -> Color(0xFF0F172A)
-        else -> GoldBright
+        else -> com.example.ui.theme.MidnightPalette.Dark.onGold
     }
     val indicatorCol = when {
-        useWarmDojoChrome && isDark -> (dojoAccentColor ?: Color(0xFFD4B248)).copy(alpha = 0.22f)
+        useWarmDojoChrome && isDark -> com.example.ui.theme.MidnightPalette.Dark.gold
         useWarmDojoChrome -> (dojoAccentColor ?: Color(0xFF0F172A)).copy(alpha = 0.14f)
-        else -> GoldPrimary.copy(alpha = 0.18f)
+        else -> com.example.ui.theme.MidnightPalette.Dark.gold
     }
     val unselectedFg = when {
-        useWarmDojoChrome && isDark -> Color(0xFF94A3B8)
+        useWarmDojoChrome && isDark -> com.example.ui.theme.MidnightPalette.Dark.textSecondary
         useWarmDojoChrome -> Color(0xFF64748B)
-        else -> PureWhite.copy(alpha = 0.68f)
+        else -> com.example.ui.theme.MidnightPalette.Dark.textSecondary
     }
 
     BoxWithConstraints(
@@ -962,7 +968,7 @@ internal fun AdaptiveShellScaffold(
                                     },
                                     colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = selectedFg,
-                                        selectedTextColor = selectedFg,
+                                        selectedTextColor = if (isDark) com.example.ui.theme.MidnightPalette.Dark.gold else selectedFg,
                                         indicatorColor = indicatorCol,
                                         unselectedIconColor = unselectedFg,
                                         unselectedTextColor = unselectedFg
@@ -1044,7 +1050,7 @@ internal fun AdaptiveShellScaffold(
                                         },
                                         colors = NavigationBarItemDefaults.colors(
                                             selectedIconColor = selectedFg,
-                                            selectedTextColor = selectedFg,
+                                            selectedTextColor = if (isDark) com.example.ui.theme.MidnightPalette.Dark.gold else selectedFg,
                                             indicatorColor = indicatorCol,
                                             unselectedIconColor = unselectedFg,
                                             unselectedTextColor = unselectedFg
