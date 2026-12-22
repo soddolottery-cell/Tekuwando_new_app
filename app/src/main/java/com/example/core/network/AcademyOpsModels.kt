@@ -93,7 +93,8 @@ data class StudentSelfRegistrationRequest(
     val emergencyContact: String,
     val emergencyPhone: String,
     val preferredGroup: String = "",
-    val notes: String = ""
+    val notes: String = "",
+    val password: String = ""
 )
 
 data class PasswordRecoveryRequest(
