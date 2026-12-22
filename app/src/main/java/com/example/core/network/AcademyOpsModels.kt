@@ -92,6 +92,7 @@ data class StudentSelfRegistrationRequest(
     val weightKg: Double? = null,
     val emergencyContact: String,
     val emergencyPhone: String,
+    val password: String,
     val preferredGroup: String = "",
     val notes: String = ""
 )
