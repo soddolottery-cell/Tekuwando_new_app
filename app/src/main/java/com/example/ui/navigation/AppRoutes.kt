@@ -8,11 +8,11 @@ import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MilitaryTech
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.FactCheck
@@ -22,14 +22,13 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MilitaryTech
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.core.network.RolePermissions
 
 object AppRoutes {
     const val ROUTE_DASHBOARD = "dashboard"
     const val ROUTE_STUDENTS = "students"
+    const val ROUTE_CLASSES = "classes"
     const val ROUTE_REGISTER = "register"
     const val ROUTE_FEES = "fees"
     const val ROUTE_SETTINGS = "settings"
@@ -84,9 +83,9 @@ data class TopLevelDestination(
 val topLevelDestinations = listOf(
     TopLevelDestination(
         route = AppRoutes.ROUTE_DASHBOARD,
-        label = "Dashboard",
-        selectedIcon = Icons.Filled.Dashboard,
-        unselectedIcon = Icons.Outlined.Dashboard,
+        label = "Home",
+        selectedIcon = Icons.Filled.Home,
+        unselectedIcon = Icons.Outlined.Home,
         testTag = "nav_dashboard"
     ),
     TopLevelDestination(
@@ -97,11 +96,11 @@ val topLevelDestinations = listOf(
         testTag = "nav_students"
     ),
     TopLevelDestination(
-        route = AppRoutes.ROUTE_REGISTER,
-        label = "Register",
-        selectedIcon = Icons.Filled.PersonAdd,
-        unselectedIcon = Icons.Outlined.PersonAdd,
-        testTag = "nav_register"
+        route = AppRoutes.ROUTE_CLASSES,
+        label = "Classes",
+        selectedIcon = Icons.Filled.CalendarMonth,
+        unselectedIcon = Icons.Outlined.CalendarMonth,
+        testTag = "nav_classes"
     ),
     TopLevelDestination(
         route = AppRoutes.ROUTE_FEES,
@@ -112,9 +111,9 @@ val topLevelDestinations = listOf(
     ),
     TopLevelDestination(
         route = AppRoutes.ROUTE_SETTINGS,
-        label = "Settings",
-        selectedIcon = Icons.Filled.Settings,
-        unselectedIcon = Icons.Outlined.Settings,
+        label = "More",
+        selectedIcon = Icons.Filled.Menu,
+        unselectedIcon = Icons.Outlined.Menu,
         testTag = "nav_settings"
     )
 )
@@ -130,8 +129,8 @@ fun staffTopLevelDestinations(permissions: RolePermissions): List<TopLevelDestin
         when (dest.route) {
             AppRoutes.ROUTE_DASHBOARD -> permissions.canViewDashboard
             AppRoutes.ROUTE_STUDENTS -> permissions.canViewStudents
-            AppRoutes.ROUTE_REGISTER -> permissions.canRegisterStudents
-            AppRoutes.ROUTE_FEES -> permissions.canViewFeeSettings
+            AppRoutes.ROUTE_CLASSES -> permissions.canRecordAttendance || permissions.canManageSchedule || permissions.canManageExams || permissions.canManageBelts
+            AppRoutes.ROUTE_FEES -> permissions.canReviewPayments || permissions.canManageFeeSettings
             AppRoutes.ROUTE_SETTINGS -> true
             else -> false
         }

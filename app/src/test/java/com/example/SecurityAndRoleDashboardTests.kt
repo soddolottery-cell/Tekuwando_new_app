@@ -43,6 +43,7 @@ import com.example.core.network.StaffMemberRequest
 import com.example.core.network.Student
 import com.example.core.network.StudentApplication
 import com.example.core.network.StudentAttendanceEntry
+import com.example.core.network.SubmissionStatus
 import com.example.core.network.StudentExamResult
 import com.example.core.network.StudentPortalData
 import com.example.core.network.StudentStatus
@@ -538,9 +539,9 @@ class SecurityAndRoleDashboardTests {
     fun `admin role sees full navigation and complete academy management dashboard`() {
         val perms = RolePermissions.forRole(AcademyRole.ADMIN)
         val destTags = staffTopLevelDestinations(perms).map { it.testTag }
-        assertEquals(listOf("nav_dashboard", "nav_students", "nav_register", "nav_fees", "nav_settings"), destTags)
+        assertEquals(listOf("nav_dashboard", "nav_students", "nav_classes", "nav_fees", "nav_settings"), destTags)
 
-        val repo = SecurityFakeRepository()
+        val repo = SecurityFakeRepository(includePendingItems = true)
         val vm = DashboardViewModel(repo, perms)
         composeTestRule.setContent {
             BirukTaekwondoTheme {
@@ -558,19 +559,16 @@ class SecurityAndRoleDashboardTests {
         }
         awaitCondition("admin dashboard loaded") { !vm.uiState.value.isLoading }
 
-        composeTestRule.onNodeWithTag("dashboard_role_badge").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Complete Academy Management").assertIsDisplayed()
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("kpi_pending_applications"))
+        composeTestRule.onNodeWithTag("needs_attention_container").assertIsDisplayed()
         composeTestRule.onNodeWithTag("kpi_pending_applications").assertIsDisplayed()
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("kpi_pending_payments"))
         composeTestRule.onNodeWithTag("kpi_pending_payments").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("admin_register_fab").assertIsDisplayed()
 
-        val expectedActions = listOf(
-            "qa_applications", "qa_payments", "qa_admin_exams", "qa_attendance_mgmt",
-            "qa_belt_mgmt", "qa_schedule_mgmt", "qa_staff_mgmt", "qa_bank_accounts",
-            "qa_reports_mgmt", "qa_register", "qa_bulk_import"
-        )
-        for (tag in expectedActions) {
+        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("money_snapshot_card"))
+        composeTestRule.onNodeWithTag("money_snapshot_card").assertIsDisplayed()
+
+        val expectedShortcuts = listOf("qa_attendance_mgmt", "qa_admin_exams", "qa_belt_mgmt", "qa_schedule_mgmt")
+        for (tag in expectedShortcuts) {
             composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(tag))
             composeTestRule.onAllNodesWithTag(tag).assertCountEquals(1)
         }
@@ -580,7 +578,7 @@ class SecurityAndRoleDashboardTests {
     fun `master role sees oversight coaching exams belts and reports without staff or finance review`() {
         val perms = RolePermissions.forRole(AcademyRole.MASTER)
         val destTags = staffTopLevelDestinations(perms).map { it.testTag }
-        assertEquals(listOf("nav_dashboard", "nav_students", "nav_fees", "nav_settings"), destTags)
+        assertEquals(listOf("nav_dashboard", "nav_students", "nav_classes", "nav_settings"), destTags)
 
         val repo = SecurityFakeRepository()
         val vm = DashboardViewModel(repo, perms)
@@ -600,26 +598,23 @@ class SecurityAndRoleDashboardTests {
         }
         awaitCondition("master dashboard loaded") { !vm.uiState.value.isLoading }
 
-        composeTestRule.onNodeWithText("Academy Oversight & Coaching").assertIsDisplayed()
-        val masterActions = listOf("qa_admin_exams", "qa_attendance_mgmt", "qa_belt_mgmt", "qa_schedule_mgmt", "qa_reports_mgmt")
-        for (tag in masterActions) {
+        val masterShortcuts = listOf("qa_attendance_mgmt", "qa_admin_exams", "qa_belt_mgmt", "qa_schedule_mgmt")
+        for (tag in masterShortcuts) {
             composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag(tag))
             composeTestRule.onAllNodesWithTag(tag).assertCountEquals(1)
         }
 
-        // Restricted from Master
-        composeTestRule.onAllNodesWithTag("qa_applications").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_payments").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_staff_mgmt").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_register").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_bank_accounts").assertCountEquals(0)
+        // Finance & admissions restricted from Master
+        composeTestRule.onAllNodesWithTag("money_snapshot_card").assertCountEquals(0)
+        composeTestRule.onAllNodesWithTag("kpi_pending_applications").assertCountEquals(0)
+        composeTestRule.onAllNodesWithTag("kpi_pending_payments").assertCountEquals(0)
     }
 
     @Test
     fun `coach role sees attendance and read-only timetable without restricted admin actions`() {
         val perms = RolePermissions.forRole(AcademyRole.COACH)
         val destTags = staffTopLevelDestinations(perms).map { it.testTag }
-        assertEquals(listOf("nav_dashboard", "nav_students", "nav_fees", "nav_settings"), destTags)
+        assertEquals(listOf("nav_dashboard", "nav_students", "nav_classes", "nav_settings"), destTags)
 
         val repo = SecurityFakeRepository()
         val vm = DashboardViewModel(repo, perms)
@@ -639,19 +634,17 @@ class SecurityAndRoleDashboardTests {
         }
         awaitCondition("coach dashboard loaded") { !vm.uiState.value.isLoading }
 
-        composeTestRule.onNodeWithText("Attendance, Training & Progress").assertIsDisplayed()
         composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("qa_attendance_mgmt"))
         composeTestRule.onAllNodesWithTag("qa_attendance_mgmt").assertCountEquals(1)
         composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("qa_schedule_mgmt"))
         composeTestRule.onAllNodesWithTag("qa_schedule_mgmt").assertCountEquals(1)
 
+        // Coaches without finance permission do not see Money this month, exams, belts, or admissions
+        composeTestRule.onAllNodesWithTag("money_snapshot_card").assertCountEquals(0)
         composeTestRule.onAllNodesWithTag("qa_admin_exams").assertCountEquals(0)
         composeTestRule.onAllNodesWithTag("qa_belt_mgmt").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_staff_mgmt").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_applications").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_payments").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_register").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_reports_mgmt").assertCountEquals(0)
+        composeTestRule.onAllNodesWithTag("kpi_pending_applications").assertCountEquals(0)
+        composeTestRule.onAllNodesWithTag("kpi_pending_payments").assertCountEquals(0)
     }
 
     @Test
@@ -678,7 +671,7 @@ class SecurityAndRoleDashboardTests {
     fun `registration officer role sees registration and bulk import without finance or grading`() {
         val perms = RolePermissions.forRole(AcademyRole.REGISTRATION_OFFICER)
         val destTags = staffTopLevelDestinations(perms).map { it.testTag }
-        assertEquals(listOf("nav_dashboard", "nav_students", "nav_register", "nav_fees", "nav_settings"), destTags)
+        assertEquals(listOf("nav_dashboard", "nav_students", "nav_settings"), destTags)
 
         val repo = SecurityFakeRepository()
         val vm = DashboardViewModel(repo, perms)
@@ -698,19 +691,11 @@ class SecurityAndRoleDashboardTests {
         }
         awaitCondition("reg officer dashboard loaded") { !vm.uiState.value.isLoading }
 
-        composeTestRule.onNodeWithText("Admissions & Student Profiles").assertIsDisplayed()
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("qa_register"))
-        composeTestRule.onAllNodesWithTag("qa_register").assertCountEquals(1)
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("qa_bulk_import"))
-        composeTestRule.onAllNodesWithTag("qa_bulk_import").assertCountEquals(1)
-
-        composeTestRule.onAllNodesWithTag("qa_payments").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_bank_accounts").assertCountEquals(0)
+        composeTestRule.onNodeWithTag("admin_register_fab").assertIsDisplayed()
+        composeTestRule.onAllNodesWithTag("money_snapshot_card").assertCountEquals(0)
         composeTestRule.onAllNodesWithTag("qa_admin_exams").assertCountEquals(0)
         composeTestRule.onAllNodesWithTag("qa_attendance_mgmt").assertCountEquals(0)
         composeTestRule.onAllNodesWithTag("qa_belt_mgmt").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_staff_mgmt").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_reports_mgmt").assertCountEquals(0)
     }
 
     @Test
@@ -719,7 +704,7 @@ class SecurityAndRoleDashboardTests {
         val destTags = staffTopLevelDestinations(perms).map { it.testTag }
         assertEquals(listOf("nav_dashboard", "nav_students", "nav_fees", "nav_settings"), destTags)
 
-        val repo = SecurityFakeRepository()
+        val repo = SecurityFakeRepository(includePendingItems = true)
         val vm = DashboardViewModel(repo, perms)
         composeTestRule.setContent {
             BirukTaekwondoTheme {
@@ -737,25 +722,15 @@ class SecurityAndRoleDashboardTests {
         }
         awaitCondition("accountant dashboard loaded") { !vm.uiState.value.isLoading }
 
-        composeTestRule.onNodeWithText("Fees, Verification & Finance").assertIsDisplayed()
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("kpi_pending_payments"))
         composeTestRule.onNodeWithTag("kpi_pending_payments").assertIsDisplayed()
         composeTestRule.onAllNodesWithTag("kpi_pending_applications").assertCountEquals(0)
+        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("money_snapshot_card"))
+        composeTestRule.onNodeWithTag("money_snapshot_card").assertIsDisplayed()
 
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("qa_payments"))
-        composeTestRule.onAllNodesWithTag("qa_payments").assertCountEquals(1)
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("qa_bank_accounts"))
-        composeTestRule.onAllNodesWithTag("qa_bank_accounts").assertCountEquals(1)
-        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("qa_reports_mgmt"))
-        composeTestRule.onAllNodesWithTag("qa_reports_mgmt").assertCountEquals(1)
-
-        // Exams & Alerts must NOT be exposed to Accountant
+        // Exams & attendance must NOT be exposed to Accountant
         composeTestRule.onAllNodesWithTag("qa_admin_exams").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_applications").assertCountEquals(0)
         composeTestRule.onAllNodesWithTag("qa_attendance_mgmt").assertCountEquals(0)
         composeTestRule.onAllNodesWithTag("qa_belt_mgmt").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_staff_mgmt").assertCountEquals(0)
-        composeTestRule.onAllNodesWithTag("qa_register").assertCountEquals(0)
     }
 
     @Test
@@ -836,7 +811,8 @@ private class InMemorySecTokenStorage : TokenStorage {
 }
 
 private class SecurityFakeRepository(
-    private val studentStatusOverride: StudentStatus = StudentStatus.ACTIVE
+    private val studentStatusOverride: StudentStatus = StudentStatus.ACTIVE,
+    private val includePendingItems: Boolean = false
 ) : AcademyRepository {
 
     private val student = Student(
@@ -889,8 +865,24 @@ private class SecurityFakeRepository(
     override suspend fun getFeeSettings(): ApiResult<FeeSettings> = ApiResult.Success(FeeSettings(currentFee = 1200.0))
     override suspend fun scheduleFeeChange(request: ScheduleFeeRequest): ApiResult<FeeSettings> = getFeeSettings()
     override suspend fun cancelPendingFeeChange(): ApiResult<FeeSettings> = getFeeSettings()
-    override suspend fun getStudentApplications(): ApiResult<List<StudentApplication>> = ApiResult.Success(emptyList())
-    override suspend fun getPaymentSubmissions(): ApiResult<List<PaymentSubmission>> = ApiResult.Success(emptyList())
+    override suspend fun getStudentApplications(): ApiResult<List<StudentApplication>> = ApiResult.Success(
+        if (includePendingItems) {
+            listOf(
+                StudentApplication("app-1", "Mekdes Solomon", "0912000002", "2009-04-04", "FEMALE", status = SubmissionStatus.PENDING, submittedAt = "2026-12-21T10:00:00+03:00")
+            )
+        } else {
+            emptyList()
+        }
+    )
+    override suspend fun getPaymentSubmissions(): ApiResult<List<PaymentSubmission>> = ApiResult.Success(
+        if (includePendingItems) {
+            listOf(
+                PaymentSubmission("pay-1", "BTA-101", "Abebe Bikila", amount = 1200.0, ethiopianMonth = 4, ethiopianYear = 2019, status = SubmissionStatus.PENDING, submittedAt = "2026-12-21T11:00:00+03:00")
+            )
+        } else {
+            emptyList()
+        }
+    )
     override suspend fun getAdminExams(): ApiResult<List<OnlineExam>> = ApiResult.Success(emptyList())
     override suspend fun getStudentExams(): ApiResult<List<OnlineExam>> = ApiResult.Success(emptyList())
     override suspend fun getStudentExamResults(): ApiResult<List<StudentExamResult>> = ApiResult.Success(emptyList())

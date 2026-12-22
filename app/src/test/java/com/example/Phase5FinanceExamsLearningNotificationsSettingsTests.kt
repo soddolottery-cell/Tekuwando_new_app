@@ -283,10 +283,16 @@ class Phase5FinanceExamsLearningNotificationsSettingsTests {
         composeTestRule.waitUntil(3000) { vm.uiState.value.portalData != null }
         composeTestRule.waitForIdle()
 
-        // Switch language to Afaan Oromoo
-        composeTestRule.onNodeWithTag("student_lang_om").performScrollTo().performClick()
+        // Switch language to Afaan Oromoo via bottom sheet
+        composeTestRule.onNodeWithTag("student_language_toggle").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("student_lang_om").performClick()
         composeTestRule.waitUntil(2000) { storage.currentLang == "om" }
         assertEquals("om", storage.currentLang)
+
+        // Advance past transient "Language changed" snackbar before toggling lower rows
+        composeTestRule.mainClock.advanceTimeBy(4_500L)
+        composeTestRule.waitForIdle()
 
         // Toggle Notification Preferences
         composeTestRule.onNodeWithTag("notif_pref_payments_switch").performScrollTo().performClick()

@@ -71,6 +71,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -118,6 +119,8 @@ import com.example.ui.screens.admin.operations.AdminStaffManagementScreen
 import com.example.ui.screens.admin.operations.AdminStaffManagementViewModel
 import com.example.ui.screens.admin.payments.AdminPaymentReviewScreen
 import com.example.ui.screens.admin.payments.AdminPaymentReviewViewModel
+import com.example.ui.screens.dashboard.AdminClassesHubScreen
+import com.example.ui.screens.dashboard.AdminDashboardCopy
 import com.example.ui.screens.dashboard.DashboardScreen
 import com.example.ui.screens.dashboard.DashboardViewModel
 import com.example.ui.screens.fees.FeeSettingsScreen
@@ -330,22 +333,39 @@ internal fun StaffPortalShell(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val permissions = session.permissions()
-    val text = LocalAcademyText.current
+    val language = com.example.core.i18n.LocalAcademyLanguage.current
+    val dashCopy = remember(language) { AdminDashboardCopy.of(language) }
+    var pendingAppsBadge by rememberSaveable { mutableIntStateOf(0) }
+    var pendingPaymentsBadge by rememberSaveable { mutableIntStateOf(0) }
+    var dashboardScrollTopNonce by rememberSaveable { mutableIntStateOf(0) }
+
     val visibleDestinations = staffTopLevelDestinations(permissions).map { dest ->
         val label = when (dest.route) {
-            AppRoutes.ROUTE_DASHBOARD -> text.navDashboard
-            AppRoutes.ROUTE_STUDENTS -> text.navStudents
-            AppRoutes.ROUTE_REGISTER -> text.navRegister
-            AppRoutes.ROUTE_FEES -> text.navFees
-            AppRoutes.ROUTE_SETTINGS -> text.navSettings
+            AppRoutes.ROUTE_DASHBOARD -> dashCopy.navHome
+            AppRoutes.ROUTE_STUDENTS -> dashCopy.navStudents
+            AppRoutes.ROUTE_CLASSES -> dashCopy.navClasses
+            AppRoutes.ROUTE_FEES -> dashCopy.navFees
+            AppRoutes.ROUTE_SETTINGS -> dashCopy.navMore
             else -> dest.label
         }
         dest.copy(label = label)
+    }
+    val tabBadges = buildMap {
+        if (permissions.canReviewApplications && pendingAppsBadge > 0) {
+            put(AppRoutes.ROUTE_STUDENTS, pendingAppsBadge)
+        }
+        if (permissions.canReviewPayments && pendingPaymentsBadge > 0) {
+            put(AppRoutes.ROUTE_FEES, pendingPaymentsBadge)
+        }
     }
     val showTopLevelNav = visibleDestinations.any { it.route == currentRoute }
     val ethiopianEnabled by appContainer.sessionManager.ethiopianCalendarEnabled.collectAsStateWithLifecycle()
 
     fun navigateTopLevel(route: String) {
+        if (route == currentRoute && route == AppRoutes.ROUTE_DASHBOARD) {
+            dashboardScrollTopNonce += 1
+            return
+        }
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) {
                 saveState = true
@@ -359,6 +379,8 @@ internal fun StaffPortalShell(
         destinations = visibleDestinations,
         currentRoute = currentRoute,
         showTopLevelNav = showTopLevelNav,
+        badges = tabBadges,
+        useWarmDojoChrome = true,
         onNavigateTopLevel = ::navigateTopLevel
     ) {
         BirukStaffNavHost(
@@ -366,6 +388,11 @@ internal fun StaffPortalShell(
             appContainer = appContainer,
             session = session,
             ethiopianEnabled = ethiopianEnabled,
+            dashboardScrollTopNonce = dashboardScrollTopNonce,
+            onBadgeCountsChanged = { apps, pays ->
+                pendingAppsBadge = apps
+                pendingPaymentsBadge = pays
+            },
             onNavigateTopLevel = ::navigateTopLevel
         )
     }
@@ -1088,6 +1115,8 @@ private fun BirukStaffNavHost(
     appContainer: AppContainer,
     session: AdminSession,
     ethiopianEnabled: Boolean,
+    dashboardScrollTopNonce: Int = 0,
+    onBadgeCountsChanged: (Int, Int) -> Unit = { _, _ -> },
     onNavigateTopLevel: (String) -> Unit
 ) {
     val permissions = session.permissions()
@@ -1146,16 +1175,21 @@ private fun BirukStaffNavHost(
                     viewModel = vm,
                     adminName = session.displayName,
                     showEthiopianCalendar = ethiopianEnabled,
+                    scrollToTopNonce = dashboardScrollTopNonce,
+                    onBadgeCountsChanged = onBadgeCountsChanged,
                     onNavigateToStudents = { navigateToDirectory(StudentStatusFilter.ALL) },
                     onNavigateToActiveStudents = { navigateToDirectory(StudentStatusFilter.ACTIVE) },
                     onNavigateToInactiveStudents = { navigateToDirectory(StudentStatusFilter.INACTIVE) },
                     onNavigateToRegister = {
-                        if (permissions.canRegisterStudents) onNavigateTopLevel(AppRoutes.ROUTE_REGISTER)
+                        if (permissions.canRegisterStudents) navController.navigate(AppRoutes.ROUTE_REGISTER)
                     },
                     onNavigateToFees = {
-                        if (permissions.canViewFeeSettings) onNavigateTopLevel(AppRoutes.ROUTE_FEES)
+                        if (permissions.canReviewPayments || permissions.canManageFeeSettings) {
+                            onNavigateTopLevel(AppRoutes.ROUTE_FEES)
+                        }
                     },
                     onNavigateToSettings = { onNavigateTopLevel(AppRoutes.ROUTE_SETTINGS) },
+                    onNavigateToClasses = { onNavigateTopLevel(AppRoutes.ROUTE_CLASSES) },
                     onNavigateToApplications = {
                         if (permissions.canReviewApplications) navController.navigate(AppRoutes.ROUTE_APPLICATIONS)
                     },
@@ -1230,7 +1264,53 @@ private fun BirukStaffNavHost(
                         }
                     },
                     onRegisterStudent = {
-                        if (permissions.canRegisterStudents) onNavigateTopLevel(AppRoutes.ROUTE_REGISTER)
+                        if (permissions.canRegisterStudents) navController.navigate(AppRoutes.ROUTE_REGISTER)
+                    }
+                )
+            }
+        }
+
+        composable(AppRoutes.ROUTE_CLASSES) {
+            RoleGuard(
+                allowed = permissions.canRecordAttendance || permissions.canManageSchedule || permissions.canManageExams || permissions.canManageBelts,
+                deniedMessage = "Access denied. Classes hub requires coaching or admin access.",
+                onBack = ::guardStaffReturn
+            ) {
+                AdminClassesHubScreen(
+                    permissions = permissions,
+                    attendanceContent = {
+                        val vm: AdminAttendanceViewModel = viewModel(
+                            key = "hub_attendance_${permissions.role.apiLabel}",
+                            factory = AdminAttendanceViewModel.Factory(appContainer.repository, permissions)
+                        )
+                        AdminAttendanceScreen(viewModel = vm, onBack = ::guardStaffReturn)
+                    },
+                    timetableContent = {
+                        val vm: AdminScheduleManagementViewModel = viewModel(
+                            key = "hub_schedule_${permissions.role.apiLabel}",
+                            factory = AdminScheduleManagementViewModel.Factory(appContainer.repository, permissions)
+                        )
+                        AdminScheduleManagementScreen(viewModel = vm, onBack = ::guardStaffReturn)
+                    },
+                    examsContent = {
+                        val vm: AdminExamsViewModel = viewModel(
+                            key = "hub_exams_${permissions.role.apiLabel}",
+                            factory = AdminExamsViewModel.Factory(appContainer.repository, permissions)
+                        )
+                        AdminExamsScreen(viewModel = vm, onBack = ::guardStaffReturn)
+                    },
+                    beltsContent = {
+                        val vm: AdminBeltManagementViewModel = viewModel(
+                            key = "hub_belts_${permissions.role.apiLabel}",
+                            factory = AdminBeltManagementViewModel.Factory(appContainer.repository, permissions)
+                        )
+                        AdminBeltManagementScreen(
+                            viewModel = vm,
+                            onBack = ::guardStaffReturn,
+                            onOpenStudentProfile = { id ->
+                                if (id.isNotBlank()) navController.navigate(AppRoutes.studentProfile(id))
+                            }
+                        )
                     }
                 )
             }

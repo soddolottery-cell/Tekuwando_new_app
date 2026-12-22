@@ -1,9 +1,7 @@
 package com.example.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -166,22 +164,23 @@ object AcademyTheme {
         @Composable get() = LocalAcademySpacing.current
 }
 
-val BirukShapes = Shapes(
-    extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(28.dp)
-)
-
 @Composable
 fun BirukTaekwondoTheme(
     language: AcademyLanguage = AcademyLanguage.EN,
     darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val textPack = AcademyTextPack.of(language)
-    val colorScheme = if (darkTheme) BirukDarkColorScheme else BirukLightColorScheme
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val colorScheme = when {
+        dynamicColor && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S -> {
+            if (darkTheme) androidx.compose.material3.dynamicDarkColorScheme(context)
+            else androidx.compose.material3.dynamicLightColorScheme(context)
+        }
+        darkTheme -> BirukDarkColorScheme
+        else -> BirukLightColorScheme
+    }
     val extendedColors = if (darkTheme) DarkAcademyColors else LightAcademyColors
     val activeTypography = if (language == AcademyLanguage.AM) AmharicTypography else Typography
     CompositionLocalProvider(

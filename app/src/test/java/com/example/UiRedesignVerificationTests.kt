@@ -486,8 +486,9 @@ class UiRedesignVerificationTests {
 
         stage.intValue = 1
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("student_theme_mode_card").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithTag("student_theme_mode_light").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("student_theme_mode_card").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("student_theme_mode_light").performClick()
         awaitCondition("theme mode set to light") { sessionManager.themeMode.value == "light" }
         assertEquals("light", sessionManager.themeMode.value)
     }

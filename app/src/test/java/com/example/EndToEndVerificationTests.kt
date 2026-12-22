@@ -176,23 +176,24 @@ class EndToEndVerificationTests {
         }
         composeTestRule.waitForIdle()
 
-        // Verify Admin portal tabs exist and Student tabs are completely isolated/absent
+        // Verify Admin portal 5 tabs exist and Student tabs are completely isolated/absent
         composeTestRule.onNodeWithTag("nav_dashboard").assertIsDisplayed()
         composeTestRule.onNodeWithTag("nav_students").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("nav_register").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("nav_classes").assertIsDisplayed()
         composeTestRule.onNodeWithTag("nav_fees").assertIsDisplayed()
         composeTestRule.onNodeWithTag("nav_settings").assertIsDisplayed()
+        assertTrue(composeTestRule.onAllNodesWithTag("nav_register").fetchSemanticsNodes().isEmpty())
         assertTrue(composeTestRule.onAllNodesWithTag("student_nav_home").fetchSemanticsNodes().isEmpty())
         assertTrue(composeTestRule.onAllNodesWithTag("student_nav_pay").fetchSemanticsNodes().isEmpty())
 
-        // Navigate across Students -> Register -> Fees -> Settings -> Payment Review
+        // Navigate across Students -> Classes -> Fees -> More -> Payment Review
         composeTestRule.onNodeWithTag("nav_students").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Abebe Bikila").assertIsDisplayed()
 
-        composeTestRule.onNodeWithTag("nav_register").performClick()
+        composeTestRule.onNodeWithTag("nav_classes").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Register Student").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("admin_classes_hub").assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("nav_fees").performClick()
         composeTestRule.waitForIdle()
@@ -230,11 +231,12 @@ class EndToEndVerificationTests {
         }
         composeTestRule.waitForIdle()
 
-        // Coach does not get Register tab
+        // Coach gets Home, Students, Classes, More (no Fees or Register tab)
         composeTestRule.onNodeWithTag("nav_dashboard").assertIsDisplayed()
         composeTestRule.onNodeWithTag("nav_students").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("nav_fees").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("nav_classes").assertIsDisplayed()
         composeTestRule.onNodeWithTag("nav_settings").assertIsDisplayed()
+        assertTrue(composeTestRule.onAllNodesWithTag("nav_fees").fetchSemanticsNodes().isEmpty())
         assertTrue(composeTestRule.onAllNodesWithTag("nav_register").fetchSemanticsNodes().isEmpty())
 
         // Settings hides Telegram pair button & Management Hub for Coach

@@ -126,7 +126,8 @@ data class StudentPortalUiState(
     val dismissedBannerIds: Set<String> = emptySet(),
     val profileEditIsSubmitting: Boolean = false,
     val profileEditError: String? = null,
-    val profileEditSuccess: String? = null
+    val profileEditSuccess: String? = null,
+    val settingsSaveError: String? = null
 ) {
     fun currentBillingState(): CurrentPeriodFeeState =
         BillingPeriodResolver.resolve(portalData, ethiopianCalendar)
@@ -1249,28 +1250,46 @@ class StudentPortalViewModel(
         }
     }
 
+    val biometricUnlockEnabled: StateFlow<Boolean>
+        get() = sessionManager.biometricUnlockEnabled
+
     fun toggleEthiopianCalendar(enabled: Boolean) {
         viewModelScope.launch {
-            sessionManager.setEthiopianCalendarEnabled(enabled)
+            runCatching { sessionManager.setEthiopianCalendarEnabled(enabled) }
+                .onFailure { _uiState.update { s -> s.copy(settingsSaveError = "Couldn't save. Try again.") } }
         }
     }
 
     fun toggleLanguage(code: String) {
         viewModelScope.launch {
-            sessionManager.setLanguageCode(code)
+            runCatching { sessionManager.setLanguageCode(code) }
+                .onFailure { _uiState.update { s -> s.copy(settingsSaveError = "Couldn't save. Try again.") } }
         }
     }
 
     fun setThemeMode(mode: String) {
         viewModelScope.launch {
-            sessionManager.setThemeMode(mode)
+            runCatching { sessionManager.setThemeMode(mode) }
+                .onFailure { _uiState.update { s -> s.copy(settingsSaveError = "Couldn't save. Try again.") } }
         }
     }
 
     fun updateNotificationPreferences(prefs: com.example.core.auth.NotificationPreferences) {
         viewModelScope.launch {
-            sessionManager.setNotificationPreferences(prefs)
+            runCatching { sessionManager.setNotificationPreferences(prefs) }
+                .onFailure { _uiState.update { s -> s.copy(settingsSaveError = "Couldn't save. Try again.") } }
         }
+    }
+
+    fun setBiometricUnlockEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            runCatching { sessionManager.setBiometricUnlockEnabled(enabled) }
+                .onFailure { _uiState.update { s -> s.copy(settingsSaveError = "Couldn't save. Try again.") } }
+        }
+    }
+
+    fun clearSettingsSaveError() {
+        _uiState.update { it.copy(settingsSaveError = null) }
     }
 
     fun clearProfileEditMessages() {

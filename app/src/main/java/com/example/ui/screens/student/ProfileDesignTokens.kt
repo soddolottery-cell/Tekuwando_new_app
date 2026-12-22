@@ -25,6 +25,8 @@ data class DojoProfileColors(
     val background: Color,
     val headerSurface: Color,
     val surface: Color,
+    val surfaceContainerLow: Color,
+    val surfaceContainerHigh: Color,
     val inkPrimary: Color,
     val inkSecondary: Color,
     val inkMuted: Color,
@@ -34,42 +36,52 @@ data class DojoProfileColors(
     val activeDot: Color,
     val warningBg: Color,
     val warningText: Color,
+    val errorText: Color,
+    val errorContainer: Color,
     val linkTint: Color,
     val buttonInk: Color
 )
 
 private val LightDojoProfileColors = DojoProfileColors(
     isDark = false,
-    background = Color(0xFFFAF7F2),       // Warm paper
-    headerSurface = Color(0xFFF3EFE6),    // Soft warm stone/washi
-    surface = Color(0xFFFFFFFF),          // Crisp paper sheet
-    inkPrimary = Color(0xFF0F172A),       // Deep ink navy
-    inkSecondary = Color(0xFF334155),     // Slate ink
-    inkMuted = Color(0xFF64748B),         // Quiet muted ink (AA on paper)
-    hairline = Color(0xFFE6E0D6),         // Warm hairline divider
+    background = Color(0xFFFAF7F2),            // Warm paper
+    headerSurface = Color(0xFFF3EFE6),         // Soft warm stone/washi
+    surface = Color(0xFFFFFFFF),               // Crisp paper sheet
+    surfaceContainerLow = Color(0xFFF4F0E8),   // M3 tonal group row container (slightly darker paper)
+    surfaceContainerHigh = Color(0xFFECE6DA),  // Pressed / banner tonal layer
+    inkPrimary = Color(0xFF0F172A),            // Deep ink navy
+    inkSecondary = Color(0xFF334155),          // Slate ink
+    inkMuted = Color(0xFF5B6678),              // Quiet muted ink (AA >= 4.5:1 on paper & tonal rows)
+    hairline = Color(0xFFE6E0D6),              // Warm hairline divider
     patternTint = Color(0xFF0F172A).copy(alpha = 0.045f),
-    goldHighlight = Color(0xFFC9A227),    // Muted traditional gold (sparingly)
-    activeDot = Color(0xFF15803D),        // Calm forest green
-    warningBg = Color(0xFFFFF8EC),        // Gentle warm amber tint
-    warningText = Color(0xFF92400E),      // AA amber ink
+    goldHighlight = Color(0xFFC9A227),         // Muted traditional gold (sparingly)
+    activeDot = Color(0xFF15803D),             // Calm forest green
+    warningBg = Color(0xFFFFF4DE),             // Gentle warm amber tint
+    warningText = Color(0xFF8A3D08),           // AA amber ink
+    errorText = Color(0xFFB3261E),             // M3 semantic error red (AA on light paper)
+    errorContainer = Color(0xFFFCE8E6),        // Quiet tonal error surface
     linkTint = Color(0xFF0F172A),
     buttonInk = Color(0xFFFFFFFF)
 )
 
 private val DarkDojoProfileColors = DojoProfileColors(
     isDark = true,
-    background = Color(0xFF0B1220),       // Deep dojo ink
-    headerSurface = Color(0xFF0F172A),    // Ink navy header
-    surface = Color(0xFF131D31),          // Subtle elevated sheet
-    inkPrimary = Color(0xFFF5F2EC),       // Warm off-white paper text
-    inkSecondary = Color(0xFFCBD5E1),     // Soft slate light
-    inkMuted = Color(0xFF94A3B8),         // Muted ink (AA on deep navy)
-    hairline = Color(0xFF22304A),         // Quiet navy hairline
+    background = Color(0xFF0B1220),            // Deep dojo ink
+    headerSurface = Color(0xFF0F172A),         // Ink navy header
+    surface = Color(0xFF131D31),               // Subtle elevated sheet
+    surfaceContainerLow = Color(0xFF141E32),   // M3 tonal group row container on deep ink
+    surfaceContainerHigh = Color(0xFF1D2942),  // Pressed / banner tonal layer
+    inkPrimary = Color(0xFFF5F2EC),            // Warm off-white paper text
+    inkSecondary = Color(0xFFCBD5E1),          // Soft slate light
+    inkMuted = Color(0xFF94A3B8),              // Muted ink (AA on deep navy)
+    hairline = Color(0xFF22304A),              // Quiet navy hairline
     patternTint = Color(0xFFF5F2EC).copy(alpha = 0.045f),
-    goldHighlight = Color(0xFFD4B248),    // Warm muted gold
-    activeDot = Color(0xFF34D399),        // Calm jade green
-    warningBg = Color(0xFF2A2111),        // Deep warm amber tint
-    warningText = Color(0xFFFBBF24),      // AA warm gold-amber
+    goldHighlight = Color(0xFFD4B248),         // Warm muted gold
+    activeDot = Color(0xFF34D399),             // Calm jade green
+    warningBg = Color(0xFF2E220E),             // Deep warm amber tint
+    warningText = Color(0xFFFBBF24),           // AA warm gold-amber
+    errorText = Color(0xFFF2B8B5),             // M3 dark error tone (AA on deep ink)
+    errorContainer = Color(0xFF3D1D1E),        // Quiet dark tonal error surface
     linkTint = Color(0xFFD4B248),
     buttonInk = Color(0xFF0F172A)
 )
@@ -80,6 +92,7 @@ internal fun rememberDojoProfileColors(): DojoProfileColors {
 }
 
 object DojoProfileSpacing {
+    val xxs: Dp = 2.dp
     val xs: Dp = 4.dp
     val sm: Dp = 8.dp
     val md: Dp = 12.dp
@@ -87,6 +100,10 @@ object DojoProfileSpacing {
     val xl: Dp = 24.dp
     val xxl: Dp = 32.dp
     val controlRadius: Dp = 12.dp
+    val groupOuterRadius: Dp = 20.dp
+    val groupInnerRadius: Dp = 6.dp
+    val bannerRadius: Dp = 12.dp
+    val dialogRadius: Dp = 28.dp
     val sheetRadius: Dp = 20.dp
 }
 

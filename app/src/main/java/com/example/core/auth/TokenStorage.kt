@@ -27,6 +27,7 @@ import javax.crypto.spec.GCMParameterSpec
 private val Context.authDataStore: DataStore<Preferences> by preferencesDataStore(name = "biruk_secure_auth")
 
 data class NotificationPreferences(
+    val masterEnabled: Boolean = true,
     val paymentReminders: Boolean = true,
     val examAlerts: Boolean = true,
     val scheduleUpdates: Boolean = true,
@@ -47,6 +48,8 @@ interface TokenStorage {
     suspend fun setThemeMode(mode: String) {}
     fun observeNotificationPreferences(): Flow<NotificationPreferences> = flowOf(NotificationPreferences())
     suspend fun setNotificationPreferences(prefs: NotificationPreferences) {}
+    fun observeBiometricUnlockEnabled(): Flow<Boolean> = flowOf(false)
+    suspend fun setBiometricUnlockEnabled(enabled: Boolean) {}
     suspend fun saveAcademyBankConfig(config: AcademyBankAccountRequest) {}
     suspend fun loadAcademyBankConfig(): AcademyBankAccountRequest? = null
 }
@@ -68,10 +71,12 @@ class AndroidKeystoreTokenStorage(
         val KEY_LANGUAGE_CODE = stringPreferencesKey("academy_language_code")
         val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val KEY_THEME_MODE = stringPreferencesKey("academy_theme_mode")
+        val KEY_NOTIF_MASTER = booleanPreferencesKey("notif_pref_master")
         val KEY_NOTIF_PAYMENTS = booleanPreferencesKey("notif_pref_payments")
         val KEY_NOTIF_EXAMS = booleanPreferencesKey("notif_pref_exams")
         val KEY_NOTIF_SCHEDULE = booleanPreferencesKey("notif_pref_schedule")
         val KEY_NOTIF_ANNOUNCEMENTS = booleanPreferencesKey("notif_pref_announcements")
+        val KEY_BIOMETRIC_UNLOCK = booleanPreferencesKey("biometric_unlock_enabled")
         val KEY_BANK_NAME = stringPreferencesKey("academy_bank_name")
         val KEY_BANK_ACCOUNT_NUMBER = stringPreferencesKey("academy_bank_account_number")
         val KEY_BANK_ACCOUNT_HOLDER = stringPreferencesKey("academy_bank_account_holder")
@@ -213,6 +218,7 @@ class AndroidKeystoreTokenStorage(
     override fun observeNotificationPreferences(): Flow<NotificationPreferences> {
         return context.authDataStore.data.map { prefs ->
             NotificationPreferences(
+                masterEnabled = prefs[KEY_NOTIF_MASTER] ?: true,
                 paymentReminders = prefs[KEY_NOTIF_PAYMENTS] ?: true,
                 examAlerts = prefs[KEY_NOTIF_EXAMS] ?: true,
                 scheduleUpdates = prefs[KEY_NOTIF_SCHEDULE] ?: true,
@@ -223,10 +229,23 @@ class AndroidKeystoreTokenStorage(
 
     override suspend fun setNotificationPreferences(prefs: NotificationPreferences) {
         context.authDataStore.edit { store ->
+            store[KEY_NOTIF_MASTER] = prefs.masterEnabled
             store[KEY_NOTIF_PAYMENTS] = prefs.paymentReminders
             store[KEY_NOTIF_EXAMS] = prefs.examAlerts
             store[KEY_NOTIF_SCHEDULE] = prefs.scheduleUpdates
             store[KEY_NOTIF_ANNOUNCEMENTS] = prefs.academyAnnouncements
+        }
+    }
+
+    override fun observeBiometricUnlockEnabled(): Flow<Boolean> {
+        return context.authDataStore.data.map { prefs ->
+            prefs[KEY_BIOMETRIC_UNLOCK] ?: false
+        }
+    }
+
+    override suspend fun setBiometricUnlockEnabled(enabled: Boolean) {
+        context.authDataStore.edit { store ->
+            store[KEY_BIOMETRIC_UNLOCK] = enabled
         }
     }
 

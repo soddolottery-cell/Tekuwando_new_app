@@ -54,6 +54,10 @@ class SessionManager(
         .observeNotificationPreferences()
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), NotificationPreferences())
 
+    val biometricUnlockEnabled: StateFlow<Boolean> = tokenStorage
+        .observeBiometricUnlockEnabled()
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
+
     @Volatile
     private var cachedToken: String? = null
 
@@ -176,6 +180,10 @@ class SessionManager(
 
     suspend fun setNotificationPreferences(prefs: NotificationPreferences) {
         tokenStorage.setNotificationPreferences(prefs)
+    }
+
+    suspend fun setBiometricUnlockEnabled(enabled: Boolean) {
+        tokenStorage.setBiometricUnlockEnabled(enabled)
     }
 
     suspend fun saveAcademyBankConfig(

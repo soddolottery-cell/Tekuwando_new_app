@@ -219,17 +219,45 @@ class AcademyExpansionVerificationTests {
             }
         }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("self_reg_fullname").performScrollTo().performTextInput("Selamawit Bekele")
-        composeTestRule.onNodeWithTag("self_reg_phone").performScrollTo().performTextInput("+251911223344")
-        composeTestRule.onNodeWithTag("self_reg_dob").performScrollTo().performTextInput("2009-04-12")
+
+        // Step 1: About you (Ethiopian 3-part name + DOB + Gender)
+        composeTestRule.onNodeWithTag("self_reg_first_name").performScrollTo().performTextInput("Selamawit")
+        composeTestRule.onNodeWithTag("self_reg_father_name").performScrollTo().performTextInput("Bekele")
+        composeTestRule.onNodeWithTag("self_reg_grandfather_name").performScrollTo().performTextInput("Tadesse")
+        regVm.onDateOfBirthChange("2009-04-12")
         composeTestRule.onNodeWithTag("self_reg_gender_female").performScrollTo().performClick()
-        composeTestRule.onNodeWithTag("self_reg_weight").performScrollTo().performTextInput("51.5")
+        composeTestRule.onNodeWithTag("self_reg_continue_button").performClick()
+        composeTestRule.waitForIdle()
+
+        // Step 2: Contact
+        composeTestRule.onNodeWithTag("self_reg_phone").performScrollTo().performTextInput("0911223344")
+        composeTestRule.onNodeWithTag("self_reg_address").performScrollTo().performTextInput("Bole, Addis Ababa")
+        composeTestRule.onNodeWithTag("self_reg_continue_button").performClick()
+        composeTestRule.waitForIdle()
+
+        // Step 3: Safety & background (DOB 2009-04-12 is a minor in Dec 2026, so guardian section is required)
         composeTestRule.onNodeWithTag("self_reg_emergency_contact").performScrollTo().performTextInput("Bekele Tadesse")
-        composeTestRule.onNodeWithTag("self_reg_emergency_phone").performScrollTo().performTextInput("+251911009988")
-        composeTestRule.onNodeWithTag("self_reg_submit_button").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("self_reg_emergency_relationship").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Parent").performClick()
+        composeTestRule.onNodeWithTag("self_reg_emergency_phone").performScrollTo().performTextInput("0911009988")
+        composeTestRule.onNodeWithTag("self_reg_guardian_section").assertExists()
+        composeTestRule.onNodeWithTag("self_reg_guardian_name").performScrollTo().performTextInput("Bekele Tadesse")
+        composeTestRule.onNodeWithTag("self_reg_guardian_phone").performScrollTo().performTextInput("0911009988")
+        composeTestRule.onNodeWithTag("self_reg_guardian_consent").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("self_reg_weight").performScrollTo().performTextInput("51.5")
+        composeTestRule.onNodeWithTag("self_reg_continue_button").performClick()
+        composeTestRule.waitForIdle()
+
+        // Step 4: Review & submit
+        composeTestRule.onNodeWithTag("self_reg_consent_terms").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("self_reg_submit_button").performClick()
 
         awaitCondition("self registration success") { !regVm.uiState.value.successMessage.isNullOrBlank() }
+        assertEquals("Selamawit Bekele Tadesse", fakeRepo.lastApplication?.fullName)
+        assertEquals("+251911223344", fakeRepo.lastApplication?.phone)
         assertEquals(51.5, fakeRepo.lastApplication?.weightKg ?: 0.0, 0.01)
+        assertEquals("Youth", fakeRepo.lastApplication?.preferredGroup)
+        assertTrue(fakeRepo.lastApplication?.notes.orEmpty().contains("Guardian: Bekele Tadesse"))
     }
 
     @Test
@@ -352,7 +380,7 @@ private class InMemoryExpansionTokenStorage : TokenStorage {
     override suspend fun setOnboardingCompleted(completed: Boolean) { onboardFlow.value = completed }
 }
 
-private class ExpansionFakeRepository : AcademyRepository {
+internal class ExpansionFakeRepository : AcademyRepository {
     var lastApplication: StudentSelfRegistrationRequest? = null
     var attendanceRecordedCount = 0
 
