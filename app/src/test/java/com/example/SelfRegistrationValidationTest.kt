@@ -2,6 +2,8 @@ package com.example
 
 import com.example.core.calendar.EthiopianCalendarHelper
 import com.example.core.i18n.AcademyLanguage
+import com.example.core.network.AcademyOpsJsonParsers
+import com.example.core.network.StudentSelfRegistrationRequest
 import com.example.ui.screens.onboarding.RegistrationCopy
 import com.example.ui.screens.onboarding.SelfRegistrationValidation
 import com.example.ui.screens.onboarding.StudentSelfRegisterViewModel
@@ -123,6 +125,26 @@ class SelfRegistrationValidationTest {
         vm.onConfirmPinChange("123456")
         assertNull(vm.validateStep(4, copy).pin)
         assertNull(vm.validateStep(4, copy).confirmPin)
+    }
+
+    @Test
+    fun `registration JSON sends the student's PIN in the backend password field`() {
+        val request = StudentSelfRegistrationRequest(
+            fullName = "Test Applicant",
+            phone = "+251911000000",
+            dateOfBirth = "2000-01-01",
+            gender = "MALE",
+            emergencyContact = "Test Contact",
+            emergencyPhone = "+251922000000",
+            password = "482691"
+        )
+
+        val payload = org.json.JSONObject(
+            AcademyOpsJsonParsers.buildStudentSelfRegistrationJson(request)
+        )
+        assertEquals("482691", payload.getString("password"))
+        assertEquals("+251911000000", payload.getString("phone"))
+        assertEquals("Test Applicant", payload.getString("fullName"))
     }
 
     @Test
