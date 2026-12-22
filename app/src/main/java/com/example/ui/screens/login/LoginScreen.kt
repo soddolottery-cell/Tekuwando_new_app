@@ -140,6 +140,12 @@ fun LoginScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = gold, contentColor = navy)
                 ) { Text("Continue", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showForgotPasswordDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Close", color = colors.textSecondary) }
             }
         )
     }
@@ -253,6 +259,7 @@ fun LoginScreen(
                     }
                     Row(
                         modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                            .testTag("login_language_toggle")
                             .clickable { showLanguageSheet = true }
                             .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -450,6 +457,7 @@ fun LoginScreen(
                 ) {
                     Row(
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+                            .testTag("login_remember_checkbox")
                             .clickable { viewModel.onRememberSessionChange(!state.rememberSession) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -460,8 +468,7 @@ fun LoginScreen(
                                 checkedColor = if (colors.isDark) gold else navy,
                                 checkmarkColor = if (colors.isDark) navy else PureWhite,
                                 uncheckedColor = secondaryText
-                            ),
-                            modifier = Modifier.testTag("login_remember_checkbox")
+                            )
                         )
                         Text("Keep me signed in", color = primaryText, style = MaterialTheme.typography.bodySmall)
                     }

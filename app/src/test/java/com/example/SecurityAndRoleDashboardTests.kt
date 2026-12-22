@@ -776,12 +776,12 @@ class SecurityAndRoleDashboardTests {
         composeTestRule.onNodeWithTag("student_nav_progress").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("student_progress_hub_list")
-            .performScrollToNode(hasTestTag("student_progress_belt_card"))
-        composeTestRule.onNodeWithTag("student_progress_belt_card").assertIsDisplayed()
+            .performScrollToNode(hasTestTag("student_belt_current_card"))
+        composeTestRule.onNodeWithTag("student_belt_current_card").assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("student_nav_payments").performClick()
         composeTestRule.waitForIdle()
-        assertTrue(composeTestRule.onAllNodesWithText("Fee", substring = true).fetchSemanticsNodes().isNotEmpty())
+        assertTrue(composeTestRule.onAllNodesWithText("Payments", substring = true).fetchSemanticsNodes().isNotEmpty())
 
         composeTestRule.onNodeWithTag("student_nav_profile").performClick()
         composeTestRule.waitForIdle()

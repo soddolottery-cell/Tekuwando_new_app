@@ -1,11 +1,9 @@
 package com.example.ui.screens.onboarding
 
-import android.content.Context
 import android.content.Intent
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
 import android.net.Uri
 import android.provider.ContactsContract
+import com.example.core.network.rememberIsOnline
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -26,10 +24,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -67,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -113,14 +115,7 @@ fun StudentSelfRegisterScreen(
         view.announceForAccessibility(copy.stepSubtitle(state.currentStep, stepName))
     }
 
-    val isOffline = remember(context) {
-        runCatching {
-            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
-            val net = cm?.activeNetwork ?: return@runCatching true
-            val caps = cm.getNetworkCapabilities(net) ?: return@runCatching true
-            !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        }.getOrDefault(false)
-    }
+    val isOffline = !rememberIsOnline()
 
     var showExitDialog by remember { mutableStateOf(false) }
     var showPhotoSheet by remember { mutableStateOf(false) }
@@ -238,9 +233,12 @@ fun StudentSelfRegisterScreen(
     }
 
     val currentStepName = copy.stepNames.getOrElse(state.currentStep - 1) { "" }
+    val density = LocalDensity.current
+    val isKeyboardVisible = WindowInsets.ime.getBottom(density) > 0
 
     Scaffold(
         containerColor = colors.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Column {
                 RegistrationTopBar(
@@ -255,32 +253,36 @@ fun StudentSelfRegisterScreen(
         bottomBar = {
             val isReview = state.currentStep == 4
             val canSubmit = !isReview || (state.consentTerms && (!state.isMinor || state.guardianConsent))
-            BottomActionBar(
-                showBack = state.currentStep > 1,
-                backLabel = copy.back,
-                primaryLabel = if (isReview) copy.submitAction else copy.continueAction,
-                primaryEnabled = canSubmit,
-                isLoading = state.isSubmitting,
-                colors = colors,
-                onBack = { viewModel.goBackStep() },
-                onPrimary = {
-                    focusManager.clearFocus()
-                    if (isReview) {
-                        viewModel.submit(copy)
-                    } else {
-                        val ok = viewModel.onContinue(copy)
-                        if (!ok) {
-                            viewModel.uiState.value.fieldErrors.firstErrorMessage()?.let { msg ->
-                                view.announceForAccessibility(msg)
+            AnimatedVisibility(
+                visible = !isKeyboardVisible,
+                enter = fadeIn(tween(150)) + expandVertically(tween(180, easing = FastOutSlowInEasing)),
+                exit = fadeOut(tween(100)) + shrinkVertically(tween(140, easing = FastOutSlowInEasing))
+            ) {
+                BottomActionBar(
+                    showBack = state.currentStep > 1,
+                    backLabel = copy.back,
+                    primaryLabel = if (isReview) copy.submitAction else copy.continueAction,
+                    primaryEnabled = canSubmit,
+                    isLoading = state.isSubmitting,
+                    colors = colors,
+                    onBack = { viewModel.goBackStep() },
+                    onPrimary = {
+                        focusManager.clearFocus()
+                        if (isReview) {
+                            viewModel.submit(copy)
+                        } else {
+                            val ok = viewModel.onContinue(copy)
+                            if (!ok) {
+                                viewModel.uiState.value.fieldErrors.firstErrorMessage()?.let { msg ->
+                                    view.announceForAccessibility(msg)
+                                }
                             }
                         }
-                    }
-                },
-                primaryTestTag = if (isReview) "self_reg_submit_button" else "self_reg_continue_button",
-                modifier = Modifier
-                    .navigationBarsPadding()
-                    .imePadding()
-            )
+                    },
+                    primaryTestTag = if (isReview) "self_reg_submit_button" else "self_reg_continue_button",
+                    modifier = Modifier.navigationBarsPadding()
+                )
+            }
         }
     ) { innerPadding ->
         val scrollState = rememberScrollState()
@@ -292,6 +294,8 @@ fun StudentSelfRegisterScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 16.dp, vertical = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
@@ -390,7 +394,7 @@ fun StudentSelfRegisterScreen(
                         )
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(if (isKeyboardVisible) 32.dp else 16.dp))
             }
         }
     }

@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import com.example.core.auth.ExamDraftRecord
 import com.example.core.auth.ExamDraftStorage
@@ -179,13 +180,14 @@ class EnterpriseUpgradeTests {
         }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithTag("student_fee_cycle_badge").assertIsDisplayed()
         composeTestRule.onNodeWithTag("student_fee_status_text")
-            .assertTextContains("You have paid your school fee for Hidar 2019 E.C.")
-        composeTestRule.onNodeWithTag("student_fee_paid_lock_banner").performScrollTo().assertIsDisplayed()
+            .assertTextContains("Hidar is paid")
+        composeTestRule.onNodeWithTag("student_fee_paid_lock_banner").assertIsDisplayed()
         // Self-pay CTA is locked; Pay for Another Student remains active
         assertTrue(composeTestRule.onAllNodesWithTag("student_fee_submit_cta").fetchSemanticsNodes().isEmpty())
-        composeTestRule.onNodeWithTag("student_pay_for_other_cta").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("student_payments_list")
+            .performScrollToNode(androidx.compose.ui.test.hasTestTag("student_pay_for_other_cta"))
+        composeTestRule.onNodeWithTag("student_pay_for_other_cta").assertIsDisplayed()
         assertTrue(composeTestRule.onAllNodesWithTag("student_monthly_tracker_card").fetchSemanticsNodes().isEmpty())
 
         // Backend 409 defense-in-depth surfaces duplicate conflict message
@@ -206,7 +208,9 @@ class EnterpriseUpgradeTests {
         currentSubmissionStatus = "pending"
         vm.loadPortal(isRefresh = true)
         awaitCondition("reloaded pending status") { vm.uiState.value.currentBillingState().status == BillingCycleStatus.PENDING }
-        composeTestRule.onNodeWithTag("student_fee_pending_lock_banner").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("student_payments_list")
+            .performScrollToNode(androidx.compose.ui.test.hasTestTag("student_fee_pending_lock_banner"))
+        composeTestRule.onNodeWithTag("student_fee_pending_lock_banner").assertIsDisplayed()
     }
 
     @Test

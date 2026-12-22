@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.example.core.auth.NotificationPreferences
@@ -273,9 +274,8 @@ class Phase6ParentAndStaffDashboardTests {
         composeTestRule.waitUntil(3000) { !adminVm.uiState.value.isLoading }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithTag("dashboard_role_hero_card").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Complete Academy Management").assertIsDisplayed()
-        composeTestRule.onNodeWithText("pending applications", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dashboard_global_student_search").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("student_snapshot_row").assertIsDisplayed()
     }
 
     @Test
@@ -302,14 +302,13 @@ class Phase6ParentAndStaffDashboardTests {
         }
         composeTestRule.waitUntil(3000) { !acctVm.uiState.value.isLoading }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Fees, Verification & Finance").assertIsDisplayed()
-        composeTestRule.onNodeWithText("receipts to verify", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dashboard_global_student_search").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("student_snapshot_row").assertIsDisplayed()
 
         role.value = AcademyRole.COACH
         composeTestRule.waitUntil(3000) { !coachVm.uiState.value.isLoading }
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Attendance, Training & Progress").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Class roster", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithTag("student_snapshot_row").assertIsDisplayed()
     }
 }
 

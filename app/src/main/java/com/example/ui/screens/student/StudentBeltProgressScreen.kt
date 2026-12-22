@@ -1,215 +1,149 @@
 package com.example.ui.screens.student
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.core.i18n.LocalAcademyText
-import com.example.ui.components.AcademyBadgeTone
-import com.example.ui.components.AcademyStatusBadge
 import com.example.ui.components.BeltConstants
-import com.example.ui.components.TaekwondoBeltAchievementCard
-import com.example.ui.components.TaekwondoBeltGraphic
-import com.example.ui.theme.AcademyTheme
-import com.example.ui.theme.GoldPrimary
-import com.example.ui.theme.NavyDeep
+import java.util.Locale
 
+/**
+ * Legacy Belt Rank route updated to reuse the warm-paper BeltHeroCard & BeltJourneyPath
+ * components so navigating from any deep-link or test shares one cohesive design.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentBeltProgressScreen(
     viewModel: StudentPortalViewModel,
     onBack: (() -> Unit)? = null,
     onOpenExams: (() -> Unit)? = null,
-    onOpenAchievements: (() -> Unit)? = null
+    onOpenAchievements: (() -> Unit)? = null,
+    useEthiopianCalendar: Boolean = true
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val colors = AcademyTheme.colors
-    val text = LocalAcademyText.current
+    val colors = rememberDojoProfileColors()
     val student = state.portalData?.student
     val currentBelt = student?.belt?.ifBlank { "White Belt" } ?: "White Belt"
-    val currentIndex = BeltConstants.belts.indexOfFirst {
-        it.equals(currentBelt, ignoreCase = true) ||
-            currentBelt.lowercase().contains(it.substringBefore(" ").lowercase())
-    }.coerceAtLeast(0)
-    val totalBelts = BeltConstants.belts.size.coerceAtLeast(1)
+    val currentIndex = remember(currentBelt) {
+        BeltConstants.belts.indexOfFirst {
+            it.equals(currentBelt, ignoreCase = true) ||
+                currentBelt.lowercase(Locale.US).contains(it.substringBefore(" ").lowercase(Locale.US))
+        }.coerceAtLeast(0)
+    }
+    val nextBelt = BeltConstants.belts.getOrNull(currentIndex + 1)
+    val beltAccent = remember(currentBelt, colors.isDark) {
+        resolveDojoBeltAccent(currentBelt, colors.isDark)
+    }
+    var showInfo by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.pageBackground)
+            .background(colors.background)
     ) {
-        StudentTopBar(
-            eyebrow = "BELT STATUS",
-            title = text.beltRank,
-            onBack = onBack,
-            isRefreshing = state.isRefreshing,
-            onRefresh = { viewModel.loadPortal(isRefresh = true) }
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 680.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Flagship Current Belt Achievement Card
-                val nextBelt = BeltConstants.belts.getOrNull(currentIndex + 1)
-                val passedExamsCount = state.portalData?.examResults?.count { it.passed == true }
-                TaekwondoBeltAchievementCard(
-                    currentBelt = currentBelt,
-                    rankIndex = currentIndex,
-                    totalRanks = totalBelts,
-                    nextBelt = nextBelt,
-                    lastPromotionDate = student?.lastPromotionDate.orEmpty(),
-                    completedExamsCount = passedExamsCount,
-                    showViewJourneyAction = false,
-                    modifier = Modifier.testTag("student_belt_current_card")
+        TopAppBar(
+            title = {
+                Text(
+                    text = "Progress",
+                    style = DojoProfileType.title,
+                    color = colors.inkPrimary
                 )
-
-                // Pure Belt List (Color + Name + Status only)
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                    border = BorderStroke(1.dp, colors.divider),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("student_belt_timeline_card")
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp)
-                    ) {
-                        BeltConstants.belts.forEachIndexed { index, rank ->
-                            val isCurrent = index == currentIndex
-                            val isAchieved = index < currentIndex
-                            val isLast = index == BeltConstants.belts.lastIndex
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.Top
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(26.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                when {
-                                                    isCurrent -> GoldPrimary
-                                                    isAchieved -> colors.successBg
-                                                    else -> colors.surfaceSubtle
-                                                }
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        if (isAchieved || isCurrent) {
-                                            Icon(
-                                                imageVector = Icons.Default.Check,
-                                                contentDescription = null,
-                                                tint = if (isCurrent) NavyDeep else colors.successFg,
-                                                modifier = Modifier.size(15.dp)
-                                            )
-                                        } else {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(7.dp)
-                                                    .clip(CircleShape)
-                                                    .background(colors.textSecondary.copy(alpha = 0.45f))
-                                            )
-                                        }
-                                    }
-                                    if (!isLast) {
-                                        Box(
-                                            modifier = Modifier
-                                                .width(2.dp)
-                                                .height(34.dp)
-                                                .background(
-                                                    if (isAchieved) colors.successFg.copy(alpha = 0.45f) else colors.divider
-                                                )
-                                        )
-                                    }
-                                }
-
-                                Surface(
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = if (isCurrent) colors.goldChipBg else colors.surfaceSubtle.copy(alpha = 0.6f),
-                                    border = BorderStroke(
-                                        width = if (isCurrent) 1.5.dp else 0.dp,
-                                        color = if (isCurrent) GoldPrimary else colors.cardSurface
-                                    ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(bottom = if (isLast) 0.dp else 8.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 12.dp, vertical = 12.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        TaekwondoBeltGraphic(
-                                            belt = rank,
-                                            height = 12.dp,
-                                            modifier = Modifier.width(38.dp)
-                                        )
-                                        Text(
-                                            text = rank,
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium
-                                            ),
-                                            color = if (isCurrent) colors.goldChipFg else colors.textPrimary,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        when {
-                                            isCurrent -> AcademyStatusBadge(label = "Current", tone = AcademyBadgeTone.GOLD)
-                                            isAchieved -> AcademyStatusBadge(label = "Done", tone = AcademyBadgeTone.SUCCESS)
-                                        }
-                                    }
-                                }
-                            }
-                        }
+            },
+            navigationIcon = {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = "Back",
+                            tint = colors.inkPrimary
+                        )
                     }
                 }
+            },
+            colors = TopAppBarDefaults.topAppBarColors(
+                containerColor = colors.background,
+                titleContentColor = colors.inkPrimary
+            )
+        )
+
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = { viewModel.loadPortal(isRefresh = true) },
+            modifier = Modifier.weight(1f),
+            contentAlignment = Alignment.TopCenter
+        ) {
+            LazyColumn(
+                modifier = Modifier
+                    .widthIn(max = 720.dp)
+                    .fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                item {
+                    BeltHeroCard(
+                        currentBelt = currentBelt,
+                        rankIndex = currentIndex,
+                        totalRanks = BeltConstants.belts.size,
+                        nextBelt = nextBelt,
+                        beltAccent = beltAccent,
+                        colors = colors,
+                        onOpenProgressInfo = { showInfo = true }
+                    )
+                }
+                item {
+                    BeltJourneyPath(
+                        belts = BeltConstants.belts,
+                        currentIndex = currentIndex,
+                        lastPromotionDate = student?.lastPromotionDate.orEmpty(),
+                        useEthiopianCalendar = useEthiopianCalendar,
+                        beltAccent = beltAccent,
+                        colors = colors
+                    )
+                }
+                item { Spacer(Modifier.height(12.dp)) }
             }
         }
+    }
+    if (showInfo) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showInfo = false },
+            containerColor = colors.surface,
+            title = { Text("How progress is calculated", style = DojoProfileType.title, color = colors.inkPrimary) },
+            text = {
+                Text(
+                    "Your rank progress reflects your current standing across ${BeltConstants.belts.size} belt ranks (${currentIndex + 1} of ${BeltConstants.belts.size}).",
+                    style = DojoProfileType.body,
+                    color = colors.inkSecondary
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showInfo = false }) {
+                    Text("Got it", color = beltAccent.accentText, style = DojoProfileType.label)
+                }
+            }
+        )
     }
 }

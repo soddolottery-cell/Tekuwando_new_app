@@ -3,6 +3,7 @@ package com.example.ui.screens.onboarding
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,6 +20,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -61,7 +64,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -252,6 +258,7 @@ internal fun PhotoPickerAvatar(
  * Clean M3 OutlinedTextField: 12.dp corners, floating label, NO leading icons, tabular numerals,
  * inline specific error with error icon, validate-on-blur callback.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RegistrationTextField(
     value: String,
@@ -275,13 +282,25 @@ internal fun RegistrationTextField(
     onClickWhenReadOnly: (() -> Unit)? = null
 ) {
     var hadFocus by remember { mutableStateOf(false) }
+    val bringIntoViewRequester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
     val isError = !errorText.isNullOrBlank()
     val fieldShape = RoundedCornerShape(12.dp)
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .bringIntoViewRequester(bringIntoViewRequester)
+    ) {
         val textFieldModifier = modifier
             .fillMaxWidth()
             .onFocusChanged { focus ->
+                if (focus.isFocused) {
+                    scope.launch {
+                        delay(160)
+                        bringIntoViewRequester.bringIntoView()
+                    }
+                }
                 if (hadFocus && !focus.isFocused) onBlur?.invoke()
                 hadFocus = focus.isFocused
             }
@@ -353,7 +372,7 @@ internal fun RegistrationTextField(
         }
         if (isError) {
             Row(
-                modifier = Modifier.padding(start = 4.dp, top = 6.dp),
+                modifier = Modifier.padding(start = 4.dp, top = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -374,7 +393,7 @@ internal fun RegistrationTextField(
                 text = helperText,
                 style = DojoProfileType.caption.copy(fontSize = 12.sp, fontFeatureSettings = "tnum"),
                 color = colors.inkMuted,
-                modifier = Modifier.padding(start = 4.dp, top = 5.dp)
+                modifier = Modifier.padding(start = 4.dp, top = 10.dp)
             )
         }
     }

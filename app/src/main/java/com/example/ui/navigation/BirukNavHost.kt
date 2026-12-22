@@ -426,6 +426,9 @@ internal fun StudentPortalShell(
         )
     )
     val studentState by studentVm.uiState.collectAsStateWithLifecycle()
+    val ethiopianEnabled by appContainer.sessionManager.ethiopianCalendarEnabled.collectAsStateWithLifecycle()
+    var progressScrollTopNonce by remember { mutableIntStateOf(0) }
+    var paymentsScrollTopNonce by remember { mutableIntStateOf(0) }
     val unreadNotifs = studentState.unreadNotificationCount()
     val activeBanner = studentState.activeHeaderAnnouncement()
     val currentStudentBelt = studentState.portalData?.student?.belt.orEmpty()
@@ -449,6 +452,13 @@ internal fun StudentPortalShell(
     }
 
     fun navigateTopLevel(route: String) {
+        if (route == currentRoute) {
+            when (route) {
+                StudentRoutes.PROGRESS -> progressScrollTopNonce += 1
+                StudentRoutes.FEES -> paymentsScrollTopNonce += 1
+            }
+            return
+        }
         navController.navigate(route) {
             popUpTo(navController.graph.findStartDestination().id) {
                 saveState = true
@@ -570,7 +580,7 @@ internal fun StudentPortalShell(
                     fallbackName = session.displayName,
                     fallbackStudentId = session.studentId,
                     onOpenProfile = { navigateTopLevel(StudentRoutes.PROFILE) },
-                    onOpenBeltProgress = { navController.navigate(StudentRoutes.BELT) },
+                    onOpenBeltProgress = { navigateTopLevel(StudentRoutes.PROGRESS) },
                     onOpenFeeStatus = { navigateTopLevel(StudentRoutes.FEES) },
                     onOpenSubmitPayment = { navController.navigate(StudentRoutes.PAY) },
                     onOpenPaymentHistory = { navController.navigate(StudentRoutes.PAYMENT_HISTORY) },
@@ -605,7 +615,9 @@ internal fun StudentPortalShell(
                     onOpenBeltProgress = { navController.navigate(StudentRoutes.BELT) },
                     onOpenOnlineExams = { navController.navigate(StudentRoutes.ONLINE_EXAMS) },
                     onOpenExamResults = { navController.navigate(StudentRoutes.EXAMS) },
-                    onOpenAchievements = { navController.navigate(StudentRoutes.ACHIEVEMENTS) }
+                    onOpenAchievements = { navController.navigate(StudentRoutes.ACHIEVEMENTS) },
+                    useEthiopianCalendar = ethiopianEnabled,
+                    scrollToTopNonce = progressScrollTopNonce
                 )
             }
             composable(StudentRoutes.LEARNING_CENTRE) {
@@ -618,7 +630,9 @@ internal fun StudentPortalShell(
                 StudentFeeStatusScreen(
                     viewModel = studentVm,
                     onNavigateToSubmitPayment = { navController.navigate(StudentRoutes.PAY) },
-                    onNavigateToPaymentHistory = { navController.navigate(StudentRoutes.PAYMENT_HISTORY) }
+                    onNavigateToPaymentHistory = { navController.navigate(StudentRoutes.PAYMENT_HISTORY) },
+                    useEthiopianCalendar = ethiopianEnabled,
+                    scrollToTopNonce = paymentsScrollTopNonce
                 )
             }
             composable(StudentRoutes.PAY) {
@@ -685,7 +699,8 @@ internal fun StudentPortalShell(
                     viewModel = studentVm,
                     onBack = { navController.popBackStack() },
                     onOpenExams = { navController.navigate(StudentRoutes.EXAMS) },
-                    onOpenAchievements = { navController.navigate(StudentRoutes.ACHIEVEMENTS) }
+                    onOpenAchievements = { navController.navigate(StudentRoutes.ACHIEVEMENTS) },
+                    useEthiopianCalendar = ethiopianEnabled
                 )
             }
             composable(StudentRoutes.EXAMS) {

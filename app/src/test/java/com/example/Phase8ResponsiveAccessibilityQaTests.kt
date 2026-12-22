@@ -285,12 +285,11 @@ class Phase8ResponsiveAccessibilityQaTests {
         assertEquals(SoftPorcelain, lightBg)
         assertEquals(DarkBackground, darkBg)
         assertEquals(GoldBright, darkHeading)
-        awaitCondition("dashboard KPIs rendered") {
-            composeTestRule.onAllNodesWithTag("kpi_total_students").fetchSemanticsNodes().isNotEmpty()
+        awaitCondition("dashboard snapshot rendered") {
+            composeTestRule.onAllNodesWithTag("student_snapshot_row").fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithTag("kpi_total_students").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("kpi_active_students").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("dashboard_role_badge").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("student_snapshot_row").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dashboard_global_student_search").assertIsDisplayed()
     }
 
     @Test

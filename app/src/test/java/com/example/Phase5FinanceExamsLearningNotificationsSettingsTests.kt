@@ -102,9 +102,9 @@ class Phase5FinanceExamsLearningNotificationsSettingsTests {
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag("student_monthly_fee_text").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("student_fee_cycle_badge").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("student_fee_status_text").assertIsDisplayed()
         composeTestRule.onNodeWithTag("student_monthly_tracker_card").assertDoesNotExist()
-        composeTestRule.onNodeWithTag("student_fee_view_receipt_button").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("student_fee_view_receipt_button").performClick()
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag("payment_receipt_dialog").assertIsDisplayed()

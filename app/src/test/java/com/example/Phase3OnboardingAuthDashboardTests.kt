@@ -138,8 +138,8 @@ class Phase3OnboardingAuthDashboardTests {
         }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithText("Welcome Back").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText("Student ID, Phone, or Email").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Welcome Back", ignoreCase = true).performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Student ID, phone or email").assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("login_password_input").performScrollTo().performTextInput("taekwondo123")
         composeTestRule.onNodeWithTag("toggle_password_visibility").performScrollTo().performClick()

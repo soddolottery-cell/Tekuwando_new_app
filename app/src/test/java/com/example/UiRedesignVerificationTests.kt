@@ -155,8 +155,12 @@ class UiRedesignVerificationTests {
         composeTestRule.onNodeWithTag("pick_receipt_document_button").assertDoesNotExist()
         composeTestRule.onNodeWithTag("close_payment_proof_dialog").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("student_pay_for_other_cta").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithTag("student_fee_history_cta").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("student_payments_list")
+            .performScrollToNode(hasTestTag("student_pay_for_other_cta"))
+        composeTestRule.onNodeWithTag("student_pay_for_other_cta").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("student_payments_list")
+            .performScrollToNode(hasTestTag("student_fee_history_cta"))
+        composeTestRule.onNodeWithTag("student_fee_history_cta").assertIsDisplayed()
     }
 
     @Test

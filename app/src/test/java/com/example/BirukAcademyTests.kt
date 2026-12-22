@@ -475,8 +475,8 @@ class BirukAcademyTests {
         assertEquals(1, state.pendingApplicationsCount)
         assertEquals(1, state.pendingPaymentsCount)
         assertTrue(state.recentActivities.any { it.title.contains("Abebe Bikila") })
-        assertTrue(state.recentActivities.any { it.title.contains("Application") })
-        assertTrue(state.recentActivities.any { it.title.contains("Payment") })
+        assertTrue(state.recentActivities.any { it.kind == com.example.ui.screens.dashboard.DashboardActivityKind.APPLICATION_RECORD })
+        assertTrue(state.recentActivities.any { it.kind == com.example.ui.screens.dashboard.DashboardActivityKind.PAYMENT_SUBMISSION })
     }
 
     @Test

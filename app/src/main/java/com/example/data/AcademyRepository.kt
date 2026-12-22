@@ -60,6 +60,7 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody
 import retrofit2.Response
+import kotlinx.coroutines.CancellationException
 import java.io.IOException
 import java.net.SocketTimeoutException
 
@@ -542,6 +543,8 @@ class BirukAcademyRepository(
                 val message = JsonParsers.extractErrorMessage(response.errorBody()?.string(), response.code())
                 ApiResult.Error(message, statusCode = response.code(), isUnauthorized = isUnauthorized)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: SocketTimeoutException) {
             ApiResult.Error("Request timed out while loading your passport photo.")
         } catch (e: IOException) {
@@ -1278,6 +1281,8 @@ class BirukAcademyRepository(
                     isUnauthorized = isUnauthorized
                 )
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: SocketTimeoutException) {
             ApiResult.Error("Request timed out while loading receipt evidence.")
         } catch (e: IOException) {
@@ -1320,6 +1325,8 @@ class BirukAcademyRepository(
                     statusCode = response.code()
                 )
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: SocketTimeoutException) {
             ApiResult.Error("Connection timed out while checking server health.")
         } catch (e: IOException) {
@@ -1952,6 +1959,8 @@ class BirukAcademyRepository(
                     isUnauthorized = isUnauthorized
                 )
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: SocketTimeoutException) {
             ApiResult.Error("Request timed out. The academy server took too long to respond.")
         } catch (e: IOException) {

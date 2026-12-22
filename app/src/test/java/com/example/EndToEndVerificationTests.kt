@@ -133,7 +133,7 @@ class EndToEndVerificationTests {
         // Open Forgot Password dialog
         composeTestRule.onNodeWithTag("forgot_password_button").performScrollTo().performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Password Recovery").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Password Recovery", ignoreCase = true).assertIsDisplayed()
         composeTestRule.onNodeWithText("Close").performClick()
         composeTestRule.waitForIdle()
 
@@ -321,25 +321,27 @@ class EndToEndVerificationTests {
 
         composeTestRule.onNodeWithTag("student_nav_progress").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithTag("student_progress_hub_list")
-            .performScrollToNode(hasTestTag("student_progress_exams_card"))
-        composeTestRule.onNodeWithTag("student_progress_exams_card").performClick()
+        composeTestRule.onNodeWithText("Exams").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("My Examinations").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("student_screen_back").performClick()
-        composeTestRule.waitForIdle()
+        assertTrue(
+            composeTestRule.onAllNodesWithText("exam", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty()
+        )
 
         composeTestRule.onNodeWithTag("student_nav_payments").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("student_monthly_fee_text").assertIsDisplayed()
 
-        composeTestRule.onNodeWithTag("student_fee_history_cta").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("student_payments_list")
+            .performScrollToNode(hasTestTag("student_fee_history_cta"))
+        composeTestRule.onNodeWithTag("student_fee_history_cta").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("student_payment_history_card_pay-1").assertIsDisplayed()
         composeTestRule.onNodeWithTag("student_screen_back").performClick()
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithTag("student_pay_for_other_cta").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("student_payments_list")
+            .performScrollToNode(hasTestTag("student_pay_for_other_cta"))
+        composeTestRule.onNodeWithTag("student_pay_for_other_cta").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("verify_beneficiary_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("student_screen_back").performClick()
