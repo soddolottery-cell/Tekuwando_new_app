@@ -248,9 +248,11 @@ class AcademyExpansionVerificationTests {
         composeTestRule.onNodeWithTag("self_reg_continue_button").performClick()
         composeTestRule.waitForIdle()
 
-        // Step 4: Review & submit
+        // Step 4: Review & submit. A student must set and confirm a 5–8 digit PIN.
+        composeTestRule.onNodeWithTag("self_reg_pin").performScrollTo().performTextInput("123456")
+        composeTestRule.onNodeWithTag("self_reg_confirm_pin").performScrollTo().performTextInput("123456")
         composeTestRule.onNodeWithTag("self_reg_consent_terms").performScrollTo().performClick()
-        composeTestRule.onNodeWithTag("self_reg_submit_button").performClick()
+        composeTestRule.onNodeWithTag("self_reg_submit_button").performScrollTo().performClick()
 
         awaitCondition("self registration success") { !regVm.uiState.value.successMessage.isNullOrBlank() }
         assertEquals("Selamawit Bekele Tadesse", fakeRepo.lastApplication?.fullName)
