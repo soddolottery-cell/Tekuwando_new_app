@@ -199,7 +199,7 @@ class StudentSelfRegisterViewModel(
                     _uiState.update {
                         it.copy(
                             isSubmitting = false,
-                            successMessage = "Application submitted for ${res.data.fullName}. Once an administrator approves it, your permanent 6-digit Student ID will be issued."
+                            successMessage = "Application submitted for ${res.data.fullName}. Once an administrator approves it, your permanent 5-digit Student ID will be issued."
                         )
                     }
                 }
@@ -304,9 +304,9 @@ fun StudentSelfRegisterScreen(
                     }
                     Text(
                         text = tr(
-                            "Upon administrator approval, a permanent 6-digit Student ID is issued. Student IDs are permanent and never reused.",
-                            "ማመልከቻዎ በአስተዳዳሪ ከተረጋገጠ በኋላ የማይቀየር ባለ 6 አሃዝ የተማሪ መታወቂያ ይሰጥዎታል።",
-                            "Mirkaneessa bulchaa booda Eenyummaan Barataa dijiitii 6 dhaabbataan ni kennama."
+                            "Upon administrator approval, a permanent 5-digit Student ID is issued. Student IDs are permanent and never reused.",
+                            "ማመልከቻዎ በአስተዳዳሪ ከተረጋገጠ በኋላ የማይቀየር ባለ 5 አሃዝ የተማሪ መታወቂያ ይሰጥዎታል።",
+                            "Mirkaneessa bulchaa booda Eenyummaan Barataa dijiitii 5 dhaabbataan ni kennama."
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = AcademyTextPrimary
