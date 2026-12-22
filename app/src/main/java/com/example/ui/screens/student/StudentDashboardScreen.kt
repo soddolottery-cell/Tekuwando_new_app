@@ -1,7 +1,5 @@
 package com.example.ui.screens.student
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,56 +12,43 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.School
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.FactCheck
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.i18n.LocalAcademyLanguage
-import com.example.core.i18n.LocalAcademyText
 import com.example.core.network.BillingCycleStatus
 import com.example.core.network.OnlineExamStatus
-import com.example.ui.components.AcademyBadgeTone
 import com.example.ui.components.AcademyDashboardSkeleton
 import com.example.ui.components.AcademyErrorState
 import com.example.ui.components.AcademyOfflineBanner
-import com.example.ui.components.AcademySectionHeader
-import com.example.ui.components.AcademyStatusBadge
 import com.example.ui.components.BeltConstants
-import com.example.ui.components.TaekwondoBeltAchievementCard
-import com.example.ui.components.formatCurrency
 import com.example.ui.theme.AcademyTheme
-import com.example.ui.theme.GoldPrimary
-import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.NavyDeep
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,8 +75,22 @@ fun StudentDashboardScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val ethEnabled by viewModel.ethiopianCalendarEnabled.collectAsStateWithLifecycle()
     val language = LocalAcademyLanguage.current
-    val text = LocalAcademyText.current
-    val colors = AcademyTheme.colors
+    val colors = rememberDojoProfileColors()
+    val extColors = AcademyTheme.colors
+    val haptics = LocalHapticFeedback.current
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+
+    var showMoreSheet by remember { mutableStateOf(false) }
+    var wasRefreshing by remember { mutableStateOf(false) }
+
+    // Subtle haptic feedback when pull-to-refresh finishes
+    LaunchedEffect(state.isRefreshing) {
+        if (wasRefreshing && !state.isRefreshing) {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+        wasRefreshing = state.isRefreshing
+    }
+
     val portal = state.portalData
     val student = portal?.student
     val displayName = student?.fullName?.takeIf { it.isNotBlank() && it != "Unnamed Student" } ?: fallbackName
@@ -101,13 +100,20 @@ fun StudentDashboardScreen(
     val billingState = state.currentBillingState()
 
     val currentBelt = student?.belt?.takeIf { it.isNotBlank() } ?: "White Belt"
+    val beltAccent = remember(currentBelt, colors.isDark) {
+        resolveDojoBeltAccent(currentBelt, colors.isDark)
+    }
     val beltIdx = BeltConstants.belts.indexOfFirst {
         it.equals(currentBelt, ignoreCase = true) ||
             currentBelt.lowercase().contains(it.substringBefore(" ").lowercase())
     }.coerceAtLeast(0)
     val nextBelt = BeltConstants.belts.getOrNull(beltIdx + 1)
-    val passedExamsCount = portal?.examResults?.count { it.passed == true }
 
+    val attendanceRecords = portal?.attendanceRecords.orEmpty()
+    val attendedCount = attendanceRecords.count {
+        it.status.equals("present", ignoreCase = true) ||
+            it.status.equals("late", ignoreCase = true)
+    }
     val nextExam = state.onlineExams.firstOrNull { exam ->
         val effective = exam.effectiveStatus(state.clockMillis)
         exam.isBeltMatch(currentBelt) &&
@@ -115,26 +121,56 @@ fun StudentDashboardScreen(
                 effective == OnlineExamStatus.IN_PROGRESS ||
                 effective == OnlineExamStatus.UPCOMING)
     }
-    val latestNotif = state.allNotifications().firstOrNull()
-    val latestAnnouncement = portal?.announcements?.firstOrNull()
+    val nextTraining = remember(portal?.trainingSchedule) {
+        val schedule = portal?.trainingSchedule.orEmpty()
+        schedule.firstOrNull { !it.status.equals("cancelled", ignoreCase = true) } ?: schedule.firstOrNull()
+    }
+    val announcements = portal?.announcements.orEmpty().take(2)
+
+    // Priority "Up next" strip (only shown when genuinely relevant)
+    val upNextAction = remember(billingState.status, nextExam, nextTraining) {
+        when {
+            billingState.status == BillingCycleStatus.UNPAID -> Triple(
+                "Fee due" to (billingState.periodLabel.ifBlank { "This month" }),
+                billingState.feeAmount?.let { "${it.toInt()} ${billingState.currency}" } ?: "Monthly tuition",
+                "Pay now" to onOpenSubmitPayment
+            )
+            nextExam != null -> Triple(
+                "Upcoming exam" to "${nextExam.durationMinutes} min",
+                nextExam.title,
+                "Open" to onOpenOnlineExams
+            )
+            nextTraining != null -> Triple(
+                "Next class" to listOf(nextTraining.dayOfWeek.take(3), nextTraining.timeRange)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" · "),
+                nextTraining.groupName.ifBlank { nextTraining.category.ifBlank { "Taekwondo training" } },
+                "Schedule" to onOpenSchedule
+            )
+            else -> null
+        }
+    }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.pageBackground)
+            .background(colors.background)
+            .nestedScroll(scrollBehavior.nestedScrollConnection)
     ) {
-        StudentHomeHeader(
+        // 1. M3 collapsing small TopAppBar (avatar -> Profile, single bell, no refresh icon)
+        StudentHomeTopAppBar(
             greeting = timeOfDayGreeting(language),
             firstName = firstName,
             fullName = displayName,
             studentId = studentId,
             photoUrl = portal?.profilePhotoUrl.orEmpty(),
-            unreadNotifs = unreadNotifs,
             ethiopianDateLabel = if (ethEnabled) state.ethiopianCalendar?.formattedDate else null,
-            isRefreshing = state.isRefreshing,
+            unreadNotifs = unreadNotifs,
+            beltAccent = beltAccent,
+            colors = colors,
+            scrollBehavior = scrollBehavior,
             onOpenProfile = onOpenProfile,
-            onOpenNotifications = onOpenNotifications,
-            onRefresh = { viewModel.loadPortal(isRefresh = true) }
+            onOpenNotifications = onOpenNotifications
         )
 
         PullToRefreshBox(
@@ -145,18 +181,18 @@ fun StudentDashboardScreen(
         ) {
             LazyColumn(
                 modifier = Modifier
-                    .widthIn(max = 760.dp)
+                    .widthIn(max = 720.dp)
                     .fillMaxSize()
                     .testTag("student_dashboard_list"),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (state.isLoading && portal == null) {
                     item { AcademyDashboardSkeleton() }
                 } else if (state.errorMessage != null && portal == null) {
                     item {
                         AcademyErrorState(
-                            message = state.errorMessage!!,
+                            message = "Couldn't load your progress. Pull down to try again.",
                             onRetry = { viewModel.loadPortal(isRefresh = true) }
                         )
                     }
@@ -164,282 +200,143 @@ fun StudentDashboardScreen(
                     if (!state.errorMessage.isNullOrBlank()) {
                         item {
                             AcademyOfflineBanner(
-                                subtitle = state.errorMessage,
+                                subtitle = "You're offline. Showing saved data",
                                 onRetry = { viewModel.loadPortal(isRefresh = true) }
                             )
                         }
                     }
 
-                    // 1. Flagship Taekwondo Belt Achievement Card
+                    // a) "Up next" strip (only when genuinely relevant)
+                    if (upNextAction != null) {
+                        val (metaPair, titleText, ctaPair) = upNextAction
+                        item {
+                            UpNextStrip(
+                                label = metaPair.first,
+                                title = titleText,
+                                meta = metaPair.second,
+                                actionLabel = ctaPair.second.let { ctaPair.first },
+                                isUrgent = billingState.status == BillingCycleStatus.UNPAID && metaPair.first == "Fee due",
+                                colors = colors,
+                                onClick = ctaPair.second
+                            )
+                        }
+                    }
+
+                    // b) Compact Belt Progress Card (~160dp tall, tonal surface, no big yellow button)
                     item {
-                        TaekwondoBeltAchievementCard(
+                        HomeBeltProgressCard(
                             currentBelt = currentBelt,
                             rankIndex = beltIdx,
                             totalRanks = BeltConstants.belts.size,
                             nextBelt = nextBelt,
-                            lastPromotionDate = student?.lastPromotionDate.orEmpty(),
-                            completedExamsCount = passedExamsCount,
-                            showViewJourneyAction = true,
-                            onViewJourney = onOpenBeltProgress,
-                            modifier = Modifier.testTag("dashboard_belt_hero_card")
+                            beltAccent = beltAccent,
+                            colors = colors,
+                            onOpenBeltJourney = onOpenBeltProgress
                         )
                     }
 
-                    // 2. Single Monthly Fee Card
+                    // c) Compact Fee Status Row (no repeated "Paid" words)
                     item {
-                        val (badgeTone, badgeText) = when (billingState.status) {
-                            BillingCycleStatus.PAID -> AcademyBadgeTone.SUCCESS to "PAID"
-                            BillingCycleStatus.PENDING -> AcademyBadgeTone.WARNING to "PENDING"
-                            BillingCycleStatus.UNPAID -> AcademyBadgeTone.ERROR to "UNPAID"
-                        }
-                        val (feeIconBg, feeIconFg) = when (billingState.status) {
-                            BillingCycleStatus.PAID -> colors.successBg to colors.successFg
-                            BillingCycleStatus.PENDING -> colors.warningBg to colors.warningFg
-                            BillingCycleStatus.UNPAID -> colors.errorBg to colors.errorFg
-                        }
-                        Card(
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            border = BorderStroke(1.dp, colors.divider),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .animateContentSize()
-                                .clickable(onClick = onOpenFeeStatus)
-                                .testTag("dashboard_fee_status_card")
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(feeIconBg),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.AccountBalanceWallet,
-                                                contentDescription = null,
-                                                tint = feeIconFg,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                        Text(
-                                            text = "${text.monthlyFee} • ${billingState.periodLabel}",
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = colors.textPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    AcademyStatusBadge(label = badgeText, tone = badgeTone)
-                                }
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = billingState.feeAmount?.let { formatCurrency(it, billingState.currency) } ?: "Check Fee",
-                                            style = MaterialTheme.typography.headlineSmall.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                fontFeatureSettings = "tnum"
-                                            ),
-                                            color = colors.brandHeading
-                                        )
-                                        Text(
-                                            text = when (billingState.status) {
-                                                BillingCycleStatus.PAID -> "Paid"
-                                                BillingCycleStatus.PENDING -> "Under review"
-                                                BillingCycleStatus.UNPAID -> "Due now"
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = colors.textSecondary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    if (billingState.status == BillingCycleStatus.UNPAID) {
-                                        Surface(
-                                            shape = RoundedCornerShape(12.dp),
-                                            color = GoldPrimary,
-                                            modifier = Modifier
-                                                .heightIn(min = 48.dp)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .clickable(onClick = onOpenSubmitPayment)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Text(
-                                                    text = text.payFee,
-                                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                                    color = NavyDeep
-                                                )
-                                                Icon(
-                                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                    contentDescription = null,
-                                                    tint = NavyDeep,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                            }
-                                        }
-                                    } else {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                        ) {
-                                            Text(
-                                                text = text.details,
-                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                                color = colors.brandHeading
-                                            )
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                                contentDescription = null,
-                                                tint = colors.brandHeading,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // 3. Focused Non-Duplicated Quick Access
-                    item {
-                        AcademySectionHeader(
-                            title = text.quickActionsTitle,
-                            icon = Icons.Default.GridView
+                        FeeStatusRow(
+                            billingState = billingState,
+                            colors = colors,
+                            onOpenFeeDetails = onOpenFeeStatus,
+                            onPayNow = onOpenSubmitPayment
                         )
                     }
 
+                    // d) Shortcuts (2x2 clean tonal grid — no chevron circles, no duplicate bell)
                     item {
-                        val quickActions = listOf(
-                            StudentModuleTile(
-                                title = "Exams",
-                                subtitle = if (nextExam != null) "Exam open" else "Tests & scores",
-                                icon = Icons.Default.School,
-                                iconBg = colors.infoBg,
-                                iconFg = colors.infoFg,
-                                testTag = "student_tile_exams",
-                                onClick = onOpenOnlineExams
-                            ),
-                            StudentModuleTile(
-                                title = text.notifications,
-                                subtitle = if (unreadNotifs > 0) "$unreadNotifs unread" else "All caught up",
-                                icon = Icons.Default.Notifications,
-                                iconBg = if (unreadNotifs > 0) colors.warningBg else colors.surfaceSubtle,
-                                iconFg = if (unreadNotifs > 0) colors.warningFg else colors.brandHeading,
-                                testTag = "student_tile_notifications",
-                                onClick = onOpenNotifications
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = "Shortcuts",
+                                style = DojoProfileType.label.copy(letterSpacing = 0.6.sp),
+                                color = colors.inkMuted,
+                                modifier = Modifier.padding(horizontal = 2.dp)
                             )
-                        )
-                        ModuleTileGrid(tiles = quickActions)
+                            HomeShortcutsGrid(
+                                colors = colors,
+                                items = listOf(
+                                    HomeShortcutItem(
+                                        title = "Exams",
+                                        liveStatus = nextExam?.let { "Open · ${it.durationMinutes} min" } ?: "No exams scheduled",
+                                        icon = Icons.Rounded.School,
+                                        iconTint = extColors.infoFg,
+                                        testTag = "student_tile_exams",
+                                        onClick = onOpenOnlineExams
+                                    ),
+                                    HomeShortcutItem(
+                                        title = "Attendance",
+                                        liveStatus = if (attendanceRecords.isNotEmpty()) {
+                                            "$attendedCount of ${attendanceRecords.size} classes"
+                                        } else {
+                                            "No classes logged"
+                                        },
+                                        icon = Icons.Rounded.FactCheck,
+                                        iconTint = extColors.successFg,
+                                        testTag = "student_tile_attendance",
+                                        onClick = onOpenAttendance
+                                    ),
+                                    HomeShortcutItem(
+                                        title = "Schedule",
+                                        liveStatus = nextTraining?.let {
+                                            listOf(it.dayOfWeek.take(3), it.timeRange)
+                                                .filter { p -> p.isNotBlank() }
+                                                .joinToString(" · ")
+                                        } ?: "View timetable",
+                                        icon = Icons.Rounded.CalendarMonth,
+                                        iconTint = beltAccent.accentText,
+                                        testTag = "student_tile_schedule",
+                                        onClick = onOpenSchedule
+                                    ),
+                                    HomeShortcutItem(
+                                        title = "More",
+                                        liveStatus = if (unreadNotifs > 0) "$unreadNotifs unread alerts" else "Results, guides & sync",
+                                        icon = Icons.Rounded.Apps,
+                                        iconTint = colors.inkSecondary,
+                                        testTag = "student_tile_more",
+                                        onClick = { showMoreSheet = true }
+                                    )
+                                )
+                            )
+                        }
                     }
 
-                    // 4. Single Compact Latest Update (only when real data exists)
-                    when {
-                        unreadNotifs > 0 && latestNotif != null -> {
-                            val titleLower = latestNotif.title.lowercase()
-                            val isApproved = "approved" in titleLower
-                            val isRejected = "rejected" in titleLower
-                            val alertIcon = when {
-                                isApproved -> Icons.Default.CheckCircle
-                                isRejected -> Icons.Default.ErrorOutline
-                                else -> Icons.Default.Notifications
-                            }
-                            val (alertBg, alertFg) = when {
-                                isApproved -> colors.successBg to colors.successFg
-                                isRejected -> colors.errorBg to colors.errorFg
-                                else -> colors.goldChipBg to colors.goldChipFg
-                            }
-                            val cleanSubtitle = latestNotif.message
-                                .trim()
-                                .trimEnd('.')
-                                .ifBlank { "Tap to view update" }
-                            item {
-                                UpcomingItemRowCard(
-                                    eyebrow = "LATEST ALERT",
-                                    title = latestNotif.title,
-                                    subtitle = cleanSubtitle,
-                                    badgeLabel = "$unreadNotifs unread",
-                                    badgeTone = if (isRejected) AcademyBadgeTone.ERROR else if (isApproved) AcademyBadgeTone.SUCCESS else AcademyBadgeTone.WARNING,
-                                    icon = alertIcon,
-                                    iconBg = alertBg,
-                                    iconFg = alertFg,
-                                    onClick = onOpenNotifications,
-                                    modifier = Modifier.testTag("dashboard_notifications_card")
-                                )
-                            }
-                        }
-
-                        nextExam != null -> {
-                            item {
-                                UpcomingItemRowCard(
-                                    eyebrow = "UPCOMING EXAM",
-                                    title = nextExam.title,
-                                    subtitle = "${nextExam.durationMinutes} min • ${nextExam.totalQuestions} questions",
-                                    badgeLabel = nextExam.effectiveStatus(state.clockMillis).name,
-                                    badgeTone = AcademyBadgeTone.INFO,
-                                    icon = Icons.Default.School,
-                                    iconBg = colors.infoBg,
-                                    iconFg = colors.infoFg,
-                                    onClick = onOpenOnlineExams,
-                                    modifier = Modifier.testTag("dashboard_upcoming_exams_card")
-                                )
-                            }
-                        }
-
-                        latestAnnouncement != null -> {
-                            item {
-                                UpcomingItemRowCard(
-                                    eyebrow = "LATEST NOTICE",
-                                    title = latestAnnouncement.title,
-                                    subtitle = latestAnnouncement.body,
-                                    badgeLabel = null,
-                                    badgeTone = AcademyBadgeTone.GOLD,
-                                    icon = Icons.Default.Campaign,
-                                    onClick = onOpenAnnouncements,
-                                    modifier = Modifier.testTag("dashboard_upcoming_announcement_card")
-                                )
-                            }
-                        }
-
-                        latestNotif != null -> {
-                            item {
-                                UpcomingItemRowCard(
-                                    eyebrow = "RECENT UPDATE",
-                                    title = latestNotif.title,
-                                    subtitle = latestNotif.message.trim().trimEnd('.').ifBlank { "Tap to view" },
-                                    badgeLabel = null,
-                                    badgeTone = AcademyBadgeTone.NEUTRAL,
-                                    icon = Icons.Default.Notifications,
-                                    iconBg = colors.surfaceSubtle,
-                                    iconFg = colors.brandHeading,
-                                    onClick = onOpenNotifications,
-                                    modifier = Modifier.testTag("dashboard_notifications_card")
-                                )
+                    // e) Optional dojo news / announcements (text-first cards with dates)
+                    if (announcements.isNotEmpty()) {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Dojo news",
+                                        style = DojoProfileType.label.copy(letterSpacing = 0.6.sp),
+                                        color = colors.inkMuted,
+                                        modifier = Modifier.padding(horizontal = 2.dp)
+                                    )
+                                    Text(
+                                        text = "See all",
+                                        style = DojoProfileType.label,
+                                        color = colors.linkTint,
+                                        modifier = Modifier
+                                            .heightIn(min = 48.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .clickable(onClick = onOpenAnnouncements)
+                                            .padding(horizontal = 8.dp, vertical = 14.dp)
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    announcements.forEach { ann ->
+                                        DojoAnnouncementCard(
+                                            announcement = ann,
+                                            colors = colors,
+                                            onClick = onOpenAnnouncements
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -448,5 +345,18 @@ fun StudentDashboardScreen(
                 }
             }
         }
+    }
+
+    if (showMoreSheet) {
+        StudentMoreActionsSheet(
+            onDismiss = { showMoreSheet = false },
+            onOpenAttendance = onOpenAttendance,
+            onOpenExams = onOpenExams,
+            onOpenAnnouncements = onOpenAnnouncements,
+            onOpenLearningCentre = onOpenLearningCentre,
+            onOpenAchievements = onOpenAchievements,
+            onOpenAccountSettings = onOpenAccountSettings,
+            onRefresh = { viewModel.loadPortal(isRefresh = true) }
+        )
     }
 }

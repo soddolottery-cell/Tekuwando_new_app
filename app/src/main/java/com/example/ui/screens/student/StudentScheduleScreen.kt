@@ -562,8 +562,8 @@ private fun ScheduleSessionCard(item: TrainingScheduleItem) {
                     Text(
                         text = item.timeRange.ifBlank { "Schedule TBD" },
                         style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = JetBrainsMonoFontFamily,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum"
                         ),
                         color = colors.brandHeading
                     )

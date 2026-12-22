@@ -295,8 +295,7 @@ class EndToEndVerificationTests {
 
         // Navigate Home pushed sub-screens and back
         val homeSubTiles = listOf(
-            "student_tile_exams" to "My Examinations",
-            "student_tile_notifications" to "Notifications"
+            "student_tile_exams" to "My Examinations"
         )
         for ((tileTag, expectedTitle) in homeSubTiles) {
             composeTestRule.onNodeWithTag("student_dashboard_list")

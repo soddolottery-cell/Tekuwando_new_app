@@ -106,4 +106,32 @@ class TaekwondoBeltShowcaseTests {
         composeTestRule.onNodeWithText("Promoted Aug 2026").assertIsDisplayed()
         composeTestRule.onNodeWithTag("view_belt_journey_button").assertDoesNotExist()
     }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w411dp-h914dp")
+    fun `compact home belt card shows single rank indicator journey track and triggers journey link`() {
+        var clicked = false
+        composeTestRule.setContent {
+            BirukTaekwondoTheme {
+                TaekwondoBeltAchievementCard(
+                    currentBelt = "Green-Blue Belt",
+                    rankIndex = 4,
+                    totalRanks = 12,
+                    nextBelt = "Blue Belt",
+                    showViewJourneyAction = true,
+                    compactHomeLayout = true,
+                    onViewJourney = { clicked = true }
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("My belt").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Rank 5 / 12").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Green-Blue Belt").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Belt journey").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Next: Blue Belt").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("view_belt_journey_button").assertIsDisplayed().performClick()
+        assertTrue(clicked)
+    }
 }

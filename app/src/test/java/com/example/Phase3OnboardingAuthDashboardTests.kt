@@ -201,7 +201,7 @@ class Phase3OnboardingAuthDashboardTests {
 
         // Header & Hero Card
         composeTestRule.onNodeWithTag("student_dashboard_welcome").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Abebe").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Abebe", substring = true).assertIsDisplayed()
         composeTestRule.onNodeWithTag("dashboard_student_id").assertIsDisplayed()
         composeTestRule.onNodeWithTag("dashboard_belt_hero_card").assertIsDisplayed()
 
@@ -212,17 +212,21 @@ class Phase3OnboardingAuthDashboardTests {
         composeTestRule.onNodeWithTag("dashboard_sessions_card").assertDoesNotExist()
         composeTestRule.onNodeWithTag("dashboard_fee_status_summary_card").assertDoesNotExist()
 
-        // 2 Distinct Non-Duplicated Quick Actions
+        // Non-duplicated 2x2 Shortcuts (single Notifications bell lives in TopAppBar)
         listOf(
             "student_tile_exams",
-            "student_tile_notifications"
+            "student_tile_attendance",
+            "student_tile_schedule",
+            "student_tile_more"
         ).forEach { tag ->
             composeTestRule.onNodeWithTag("student_dashboard_list").performScrollToNode(hasTestTag(tag))
             composeTestRule.onNodeWithTag(tag).assertIsDisplayed()
         }
+        composeTestRule.onNodeWithTag("student_tile_notifications").assertDoesNotExist()
         composeTestRule.onNodeWithTag("student_tile_belt").assertDoesNotExist()
         composeTestRule.onNodeWithTag("student_tile_payment_history").assertDoesNotExist()
-        composeTestRule.onNodeWithTag("dashboard_belt_hero_card").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("student_dashboard_list").performScrollToNode(hasTestTag("dashboard_belt_hero_card"))
+        composeTestRule.onNodeWithTag("dashboard_belt_hero_card").performClick()
         assertTrue(beltProgressOpened)
     }
 

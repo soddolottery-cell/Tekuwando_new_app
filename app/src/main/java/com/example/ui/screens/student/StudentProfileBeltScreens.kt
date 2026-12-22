@@ -1,13 +1,15 @@
 package com.example.ui.screens.student
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,90 +18,57 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Notes
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ContactEmergency
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.FamilyRestroom
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.MonitorWeight
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.i18n.LocalAcademyText
-import com.example.ui.components.AcademyCompactHeader
 import com.example.ui.components.AcademyErrorState
-import com.example.ui.components.AcademyGoldButton
-import com.example.ui.components.AcademyIconButton
 import com.example.ui.components.AcademyListSkeleton
 import com.example.ui.components.AcademyModalBottomSheet
 import com.example.ui.components.AcademyOfflineBanner
-import com.example.ui.components.BeltBadge
 import com.example.ui.components.BeltConstants
-import com.example.ui.components.PassportPhotoFrame
-import com.example.ui.components.StatusPill
-import com.example.ui.theme.AcademyGoldPrimary
-import com.example.ui.theme.AcademyGoldSecondary
-import com.example.ui.theme.AcademyNavyBorder
-import com.example.ui.theme.AcademyNavyElevated
-import com.example.ui.theme.AcademyNavyPrimary
-import com.example.ui.theme.AcademyNavySecondary
-import com.example.ui.theme.AcademySuccess
-import com.example.ui.theme.AcademyTextPrimary
-import com.example.ui.theme.AcademyTextSecondary
-import com.example.ui.theme.AcademyTheme
-import com.example.ui.theme.JetBrainsMonoFontFamily
-import com.example.ui.theme.PureWhite
-import java.text.SimpleDateFormat
 import java.util.Locale
 
+private const val ACADEMY_TELEGRAM_BOT_URL = "https://t.me/BirukTaekwondoAcademyBot"
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StudentProfileViewScreen(
     viewModel: StudentPortalViewModel,
@@ -114,13 +83,103 @@ fun StudentProfileViewScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val text = LocalAcademyText.current
-    val colors = AcademyTheme.colors
+    val colors = rememberDojoProfileColors()
+    val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val scrollState = rememberScrollState()
+
     val portal = state.portalData
     val student = portal?.student
+    val currentBelt = student?.belt?.takeIf { it.isNotBlank() } ?: "White Belt"
+    val beltAccent = remember(currentBelt, colors.isDark) {
+        resolveDojoBeltAccent(currentBelt, colors.isDark)
+    }
+
     var showEditSheet by remember { mutableStateOf(false) }
+    var showCoachRequestDialog by remember { mutableStateOf(false) }
     var idCopied by remember(student?.studentId) { mutableStateOf(false) }
 
+    val isHeaderCollapsed by remember {
+        derivedStateOf { scrollState.value > 110 }
+    }
+
+    fun openTelegramBot() {
+        val opened = runCatching {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(ACADEMY_TELEGRAM_BOT_URL))
+            context.startActivity(intent)
+        }.isSuccess
+        if (!opened) {
+            Toast.makeText(context, "Unable to open Telegram right now", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun dialPhone(phone: String) {
+        val digits = phone.trim()
+        if (digits.isBlank()) return
+        runCatching {
+            val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$digits"))
+            context.startActivity(intent)
+        }.onFailure {
+            Toast.makeText(context, "No phone app available", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun copyWithToast(value: String, toastMessage: String) {
+        clipboard.setText(AnnotatedString(value))
+        Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
+    }
+
+    // Request a coach dialog (no dead-end link)
+    if (showCoachRequestDialog) {
+        AlertDialog(
+            onDismissRequest = { showCoachRequestDialog = false },
+            shape = RoundedCornerShape(DojoProfileSpacing.sheetRadius),
+            containerColor = colors.surface,
+            titleContentColor = colors.inkPrimary,
+            textContentColor = colors.inkSecondary,
+            title = {
+                Text(
+                    text = "Request a coach",
+                    style = DojoProfileType.title
+                )
+            },
+            text = {
+                Text(
+                    text = "Coach assignments are managed by the dojang staff. Message Biruk Taekwondo Academy on Telegram or speak with the front desk at your next session.",
+                    style = DojoProfileType.body
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showCoachRequestDialog = false
+                        openTelegramBot()
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        text = "Open Telegram",
+                        style = DojoProfileType.body.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.linkTint
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showCoachRequestDialog = false },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) {
+                    Text(
+                        text = "Close",
+                        style = DojoProfileType.body,
+                        color = colors.inkMuted
+                    )
+                }
+            }
+        )
+    }
+
+    // Authorized Contact Details bottom sheet
     if (showEditSheet && student != null) {
         var phoneInput by remember(student.studentId, student.phone) { mutableStateOf(student.phone) }
         var emergencyNameInput by remember(student.studentId, student.emergencyContact) { mutableStateOf(student.emergencyContact) }
@@ -128,7 +187,7 @@ fun StudentProfileViewScreen(
 
         AcademyModalBottomSheet(
             title = "Edit Contact Details",
-            subtitle = "Student ID, Belt Rank, Status, and Joined Date are managed by academy staff.",
+            subtitle = "Member ID, belt rank, status, and join date are managed by academy staff.",
             onDismiss = {
                 viewModel.clearProfileEditMessages()
                 showEditSheet = false
@@ -138,35 +197,35 @@ fun StudentProfileViewScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("student_profile_edit_sheet"),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(DojoProfileSpacing.md)
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = colors.surfaceSubtle,
+                    shape = RoundedCornerShape(DojoProfileSpacing.controlRadius),
+                    color = colors.headerSurface,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
-                        modifier = Modifier.padding(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(DojoProfileSpacing.md),
+                        horizontalArrangement = Arrangement.spacedBy(DojoProfileSpacing.sm),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
                             imageVector = Icons.Default.Lock,
                             contentDescription = null,
-                            tint = AcademyGoldPrimary,
+                            tint = colors.goldHighlight,
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
                             text = "Locked fields: ${student.fullName} • ID ${student.studentId} • ${student.belt}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.textSecondary
+                            style = DojoProfileType.caption,
+                            color = colors.inkSecondary
                         )
                     }
                 }
 
                 AnimatedVisibility(visible = !state.profileEditError.isNullOrBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(DojoProfileSpacing.controlRadius),
                         color = colors.warningBg,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -174,33 +233,36 @@ fun StudentProfileViewScreen(
                     ) {
                         Text(
                             text = state.profileEditError.orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.warningFg,
-                            modifier = Modifier.padding(12.dp)
+                            style = DojoProfileType.body,
+                            color = colors.warningText,
+                            modifier = Modifier.padding(DojoProfileSpacing.md)
                         )
                     }
                 }
 
                 AnimatedVisibility(visible = !state.profileEditSuccess.isNullOrBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = colors.successBg,
+                        shape = RoundedCornerShape(DojoProfileSpacing.controlRadius),
+                        color = colors.headerSurface,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
                             text = state.profileEditSuccess.orEmpty(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.successFg,
-                            modifier = Modifier.padding(12.dp)
+                            style = DojoProfileType.body.copy(fontWeight = FontWeight.SemiBold),
+                            color = colors.activeDot,
+                            modifier = Modifier.padding(DojoProfileSpacing.md)
                         )
                     }
                 }
 
                 val fieldColors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = AcademyGoldPrimary,
-                    unfocusedBorderColor = colors.divider,
-                    focusedLabelColor = colors.brandHeading,
-                    cursorColor = AcademyGoldPrimary
+                    focusedBorderColor = colors.inkPrimary,
+                    unfocusedBorderColor = colors.hairline,
+                    focusedLabelColor = colors.inkPrimary,
+                    unfocusedLabelColor = colors.inkMuted,
+                    cursorColor = colors.inkPrimary,
+                    focusedTextColor = colors.inkPrimary,
+                    unfocusedTextColor = colors.inkPrimary
                 )
 
                 OutlinedTextField(
@@ -209,10 +271,11 @@ fun StudentProfileViewScreen(
                         viewModel.clearProfileEditMessages()
                         phoneInput = it
                     },
-                    label = { Text("Phone Number") },
+                    label = { Text("Phone number", style = DojoProfileType.body) },
+                    textStyle = DojoProfileType.value,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(DojoProfileSpacing.controlRadius),
                     colors = fieldColors,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -225,9 +288,10 @@ fun StudentProfileViewScreen(
                         viewModel.clearProfileEditMessages()
                         emergencyNameInput = it
                     },
-                    label = { Text("Emergency Contact Name") },
+                    label = { Text("Emergency contact name", style = DojoProfileType.body) },
+                    textStyle = DojoProfileType.value,
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(DojoProfileSpacing.controlRadius),
                     colors = fieldColors,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -240,19 +304,18 @@ fun StudentProfileViewScreen(
                         viewModel.clearProfileEditMessages()
                         emergencyPhoneInput = it
                     },
-                    label = { Text("Emergency Phone") },
+                    label = { Text("Emergency phone", style = DojoProfileType.body) },
+                    textStyle = DojoProfileType.value,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(DojoProfileSpacing.controlRadius),
                     colors = fieldColors,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("student_profile_edit_emergency_phone")
                 )
 
-                AcademyGoldButton(
-                    text = if (state.profileEditIsSubmitting) "Saving…" else "Save Changes",
-                    enabled = !state.profileEditIsSubmitting,
+                Button(
                     onClick = {
                         viewModel.submitAuthorizedProfileEdit(
                             phone = phoneInput,
@@ -260,8 +323,22 @@ fun StudentProfileViewScreen(
                             emergencyPhone = emergencyPhoneInput
                         )
                     },
-                    modifier = Modifier.testTag("student_profile_edit_save_button")
-                )
+                    enabled = !state.profileEditIsSubmitting,
+                    shape = RoundedCornerShape(DojoProfileSpacing.controlRadius),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.inkPrimary,
+                        contentColor = colors.buttonInk
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .testTag("student_profile_edit_save_button")
+                ) {
+                    Text(
+                        text = if (state.profileEditIsSubmitting) "Saving…" else "Save changes",
+                        style = DojoProfileType.value.copy(fontWeight = FontWeight.SemiBold)
+                    )
+                }
             }
         }
     }
@@ -269,284 +346,384 @@ fun StudentProfileViewScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.pageBackground)
+            .background(colors.background)
     ) {
-        AcademyCompactHeader(
-            eyebrow = "MEMBER ACCOUNT",
-            title = text.profileTitle,
-            onBack = onBack,
-            backTestTag = "student_screen_back",
-            actions = {
-                if (onOpenAccountSettings != null) {
-                    AcademyIconButton(
-                        onClick = onOpenAccountSettings,
-                        icon = Icons.Default.Settings,
-                        contentDescription = text.accountSettings,
-                        tint = PureWhite,
-                        modifier = Modifier.testTag("student_profile_settings_button")
-                    )
-                }
-                AcademyIconButton(
-                    onClick = { viewModel.loadPortal(isRefresh = true) },
-                    icon = Icons.Default.Refresh,
-                    contentDescription = "Refresh",
-                    tint = PureWhite,
-                    isLoading = state.isRefreshing
-                )
-            }
-        )
-
+        // Collapsing Top Bar: single Settings icon (pull-to-refresh replaces refresh icon)
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxWidth()
+                .background(colors.headerSurface)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = DojoProfileSpacing.sm, vertical = DojoProfileSpacing.xs),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(DojoProfileSpacing.xs)
+            ) {
+                if (onBack != null) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("student_screen_back")
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back",
+                            tint = colors.inkPrimary
+                        )
+                    }
+                } else {
+                    Spacer(Modifier.size(DojoProfileSpacing.md))
+                }
+
+                Box(modifier = Modifier.weight(1f)) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = !isHeaderCollapsed || student == null,
+                        enter = fadeIn(),
+                        exit = fadeOut()
+                    ) {
+                        Text(
+                            text = text.profileTitle,
+                            style = DojoProfileType.title,
+                            color = colors.inkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = isHeaderCollapsed && student != null,
+                        enter = fadeIn(),
+                        exit = fadeOut()
+                    ) {
+                        if (student != null) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(DojoProfileSpacing.sm)
+                            ) {
+                                DojoMemberAvatar(
+                                    fullName = student.fullName,
+                                    photoUrl = portal.profilePhotoUrl.ifBlank { student.photoUrl },
+                                    ringColor = beltAccent.ringColor,
+                                    surfaceColor = colors.surface,
+                                    initialsColor = colors.inkPrimary,
+                                    size = 32.dp,
+                                    ringWidth = 1.5.dp
+                                )
+                                Text(
+                                    text = student.fullName,
+                                    style = DojoProfileType.value.copy(fontWeight = FontWeight.SemiBold),
+                                    color = colors.inkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (onOpenAccountSettings != null) {
+                    IconButton(
+                        onClick = onOpenAccountSettings,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("student_profile_settings_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = text.accountSettings,
+                            tint = colors.inkPrimary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(
+                thickness = if (isHeaderCollapsed) 1.dp else 0.dp,
+                color = if (isHeaderCollapsed) colors.hairline else Color.Transparent
+            )
+        }
+
+        // Scrollable content with native Pull-to-Refresh
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = { viewModel.loadPortal(isRefresh = true) },
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.TopCenter
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 560.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .widthIn(max = 640.dp)
+                    .fillMaxSize()
+                    .verticalScroll(scrollState),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 when {
-                    state.isLoading && student == null -> AcademyListSkeleton(itemCount = 4)
-                    state.errorMessage != null && student == null -> {
-                        AcademyErrorState(
-                            message = state.errorMessage.orEmpty(),
-                            onRetry = { viewModel.loadPortal(isRefresh = true) }
-                        )
+                    state.isLoading && student == null -> {
+                        Box(modifier = Modifier.padding(DojoProfileSpacing.lg)) {
+                            AcademyListSkeleton(itemCount = 4)
+                        }
                     }
-                    student != null -> {
-                        if (!state.errorMessage.isNullOrBlank()) {
-                            AcademyOfflineBanner(
-                                subtitle = state.errorMessage,
+
+                    state.errorMessage != null && student == null -> {
+                        Box(modifier = Modifier.padding(DojoProfileSpacing.lg)) {
+                            AcademyErrorState(
+                                message = state.errorMessage.orEmpty(),
                                 onRetry = { viewModel.loadPortal(isRefresh = true) }
                             )
+                        }
+                    }
+
+                    student != null -> {
+                        if (!state.errorMessage.isNullOrBlank()) {
+                            Box(modifier = Modifier.padding(DojoProfileSpacing.lg)) {
+                                AcademyOfflineBanner(
+                                    subtitle = state.errorMessage,
+                                    onRetry = { viewModel.loadPortal(isRefresh = true) }
+                                )
+                            }
                         }
 
                         val beltIdx = BeltConstants.belts.indexOfFirst {
                             it.equals(student.belt, ignoreCase = true) ||
-                                student.belt.lowercase().contains(it.substringBefore(" ").lowercase())
+                                student.belt.lowercase(Locale.US).contains(it.substringBefore(" ").lowercase(Locale.US))
                         }.coerceAtLeast(0)
                         val totalBelts = BeltConstants.belts.size.coerceAtLeast(1)
+                        val nextBelt = BeltConstants.belts.getOrNull(beltIdx + 1)
+
                         val resolvedCoach = student.assignedCoach.takeIf { it.isNotBlank() }
                             ?: portal.trainingSchedule.firstOrNull { it.coach.isNotBlank() }?.coach
-                            ?: "Assigned at Dojang"
+                        val joinedInfo = remember(student.registrationDate) {
+                            formatJoinedDateValidated(student.registrationDate)
+                        }
+                        val (birthDateLabel, birthAge) = remember(student.dateOfBirth) {
+                            formatBirthDateWithAge(student.dateOfBirth)
+                        }
                         val currentPhotoUrl = portal.profilePhotoUrl.ifBlank { student.photoUrl }
 
-                        // 1. Digital Academy Member ID Card (read-only passport photo)
-                        Card(
-                            shape = RoundedCornerShape(22.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                            border = BorderStroke(
-                                1.dp,
-                                AcademyGoldPrimary.copy(alpha = if (colors.isDark) 0.28f else 0.22f)
-                            ),
+                        // 1. Full-bleed warm identity header (subtle seigaiha pattern, no navy card)
+                        ProfileHeader(
+                            fullName = student.fullName,
+                            studentId = student.studentId,
+                            photoUrl = currentPhotoUrl,
+                            status = student.status,
+                            beltAccent = beltAccent,
+                            colors = colors,
+                            idCopied = idCopied,
+                            onCopyId = {
+                                copyWithToast(student.studentId, "ID copied")
+                                idCopied = true
+                            }
+                        )
+
+                        // 2. Belt as the calm hero element (horizontal 12-segment strip)
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("student_my_profile_card")
+                                .background(colors.headerSurface)
+                                .padding(horizontal = DojoProfileSpacing.xl)
+                                .padding(bottom = DojoProfileSpacing.sm)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(
-                                        Brush.linearGradient(
-                                            colors = listOf(AcademyNavySecondary, AcademyNavyElevated),
-                                            start = Offset(0f, 0f),
-                                            end = Offset(900f, 700f)
-                                        )
-                                    )
-                                    .padding(18.dp)
-                            ) {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                                    ) {
-                                        PassportPhotoFrame(
-                                            fullName = student.fullName,
-                                            photoUrl = currentPhotoUrl,
-                                            width = 80.dp,
-                                            cornerRadius = 14.dp,
-                                            borderColor = AcademyGoldPrimary.copy(alpha = 0.55f),
-                                            modifier = Modifier.testTag("student_profile_passport_photo")
-                                        )
-
-                                        Column(
-                                            modifier = Modifier.weight(1f),
-                                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.SpaceBetween,
-                                                verticalAlignment = Alignment.Top
-                                            ) {
-                                                Text(
-                                                    text = student.fullName,
-                                                    style = MaterialTheme.typography.titleLarge.copy(
-                                                        fontWeight = FontWeight.Bold,
-                                                        letterSpacing = (-0.2).sp
-                                                    ),
-                                                    color = AcademyTextPrimary,
-                                                    maxLines = 2,
-                                                    overflow = TextOverflow.Ellipsis,
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                                Spacer(Modifier.width(6.dp))
-                                                StatusPill(status = student.status)
-                                            }
-
-                                            val cleanId = student.studentId.ifBlank { "" }
-                                            if (cleanId.isNotBlank()) {
-                                                Surface(
-                                                    shape = RoundedCornerShape(8.dp),
-                                                    color = PureWhite.copy(alpha = 0.09f),
-                                                    modifier = Modifier
-                                                        .minimumInteractiveComponentSize()
-                                                        .clickable {
-                                                            clipboard.setText(AnnotatedString(cleanId))
-                                                            idCopied = true
-                                                        }
-                                                ) {
-                                                    Row(
-                                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = "ID $cleanId",
-                                                            style = MaterialTheme.typography.labelMedium.copy(
-                                                                fontFamily = JetBrainsMonoFontFamily,
-                                                                fontWeight = FontWeight.SemiBold
-                                                            ),
-                                                            color = AcademyGoldSecondary
-                                                        )
-                                                        Icon(
-                                                            imageVector = if (idCopied) Icons.Default.Check else Icons.Default.ContentCopy,
-                                                            contentDescription = "Copy student ID",
-                                                            tint = if (idCopied) AcademySuccess else AcademyGoldSecondary,
-                                                            modifier = Modifier.size(13.dp)
-                                                        )
-                                                    }
-                                                }
-                                            }
-
-                                            BeltBadge(belt = student.belt.ifBlank { "White Belt" })
-                                        }
-                                    }
-
-                                    // Subtle translucent summary strip
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .background(PureWhite.copy(alpha = 0.06f))
-                                            .padding(vertical = 11.dp, horizontal = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        HeroStatColumn(
-                                            label = "Rank",
-                                            value = "${beltIdx + 1} / $totalBelts",
-                                            modifier = Modifier.weight(0.9f)
-                                        )
-                                        HeroStatDivider()
-                                        HeroStatColumn(
-                                            label = "Group",
-                                            value = student.trainingGroup.ifBlank { "General" },
-                                            modifier = Modifier.weight(1.2f)
-                                        )
-                                        HeroStatDivider()
-                                        HeroStatColumn(
-                                            label = "Telegram",
-                                            value = if (student.telegramLinked) "Linked" else "Unlinked",
-                                            valueColor = if (student.telegramLinked) AcademySuccess else PureWhite.copy(alpha = 0.78f),
-                                            modifier = Modifier.weight(0.95f)
-                                        )
-                                    }
-
-                                    Button(
-                                        onClick = {
-                                            viewModel.clearProfileEditMessages()
-                                            showEditSheet = true
-                                        },
-                                        shape = RoundedCornerShape(14.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = AcademyGoldPrimary,
-                                            contentColor = AcademyNavyPrimary
-                                        ),
-                                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 48.dp)
-                                            .testTag("student_profile_edit_button")
-                                    ) {
-                                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(17.dp))
-                                        Spacer(Modifier.width(8.dp))
-                                        Text(
-                                            text = "Edit Contact Details",
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
-                        // 2. Clean inset-grouped Account & Personal Details (no duplicated Group row)
-                        ProfileInfoGroupCard(title = "PERSONAL DETAILS") {
-                            FintechInfoRow(Icons.Default.School, "Coach", resolvedCoach)
-                            InfoRowDivider()
-                            FintechInfoRow(Icons.Default.CalendarToday, "Birth Date", formatHumanDate(student.dateOfBirth))
-                            InfoRowDivider()
-                            FintechInfoRow(Icons.Default.CalendarToday, "Joined", formatHumanDate(student.registrationDate))
-                            InfoRowDivider()
-                            FintechInfoRow(Icons.Default.Person, "Gender", formatGenderLabel(student.gender))
-                            if (student.weightKg != null && student.weightKg > 0.0) {
-                                InfoRowDivider()
-                                FintechInfoRow(Icons.Default.MonitorWeight, "Weight", "${student.weightKg} kg", isMono = true)
-                            }
-                        }
-
-                        // 3. Clean inset-grouped Contact & Safety Details
-                        ProfileInfoGroupCard(title = "CONTACT & EMERGENCY") {
-                            FintechInfoRow(Icons.Default.Phone, "Phone", student.phone.ifBlank { "—" }, isMono = true)
-                            InfoRowDivider()
-                            FintechInfoRow(Icons.Default.Email, "Email", student.email.ifBlank { "—" })
-                            InfoRowDivider()
-                            FintechInfoRow(
-                                icon = Icons.AutoMirrored.Filled.Send,
-                                label = "Telegram",
-                                value = if (student.telegramLinked) {
-                                    student.telegramUsername.takeIf { it.isNotBlank() }?.let { "@$it" } ?: "Linked"
-                                } else {
-                                    "Not linked"
-                                }
+                            HorizontalDivider(
+                                thickness = 0.75.dp,
+                                color = colors.hairline
                             )
+                            BeltProgress(
+                                currentBelt = currentBelt,
+                                rankIndex = beltIdx,
+                                totalRanks = totalBelts,
+                                nextBelt = nextBelt,
+                                beltAccent = beltAccent,
+                                colors = colors,
+                                onOpenBeltProgress = onOpenBeltProgress,
+                                modifier = Modifier.padding(top = DojoProfileSpacing.xs)
+                            )
+                        }
+
+                        HorizontalDivider(thickness = 1.dp, color = colors.hairline)
+
+                        // 3. Training section
+                        SectionHeader(title = "Training", colors = colors)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(colors.surface)
+                        ) {
+                            HorizontalDivider(thickness = 0.75.dp, color = colors.hairline)
+                            if (!resolvedCoach.isNullOrBlank()) {
+                                InfoRow(
+                                    label = "Coach",
+                                    value = resolvedCoach,
+                                    colors = colors
+                                )
+                            } else {
+                                EmptyStateRow(
+                                    label = "Coach",
+                                    message = "No coach assigned yet",
+                                    actionLabel = "Request a coach",
+                                    colors = colors,
+                                    onAction = { showCoachRequestDialog = true }
+                                )
+                            }
+                            InfoRow(
+                                label = "Group",
+                                value = student.trainingGroup.ifBlank { "General" },
+                                colors = colors
+                            )
+                            InfoRow(
+                                label = "Joined",
+                                value = joinedInfo.display,
+                                supportingText = joinedInfo.note,
+                                valueColor = if (joinedInfo.isFlagged) colors.warningText else colors.inkPrimary,
+                                colors = colors,
+                                showDivider = student.weightKg != null && student.weightKg > 0.0
+                            )
+                            if (student.weightKg != null && student.weightKg > 0.0) {
+                                InfoRow(
+                                    label = "Weight",
+                                    value = "${student.weightKg} kg",
+                                    colors = colors,
+                                    showDivider = false
+                                )
+                            }
+                            HorizontalDivider(thickness = 0.75.dp, color = colors.hairline)
+                        }
+
+                        // 4. Personal section
+                        SectionHeader(title = "Personal", colors = colors)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(colors.surface)
+                        ) {
+                            HorizontalDivider(thickness = 0.75.dp, color = colors.hairline)
+                            InfoRow(
+                                label = "Birth date",
+                                value = birthDateLabel,
+                                supportingText = birthAge,
+                                colors = colors
+                            )
+                            InfoRow(
+                                label = "Gender",
+                                value = formatDojoGender(student.gender),
+                                colors = colors,
+                                showDivider = false
+                            )
+                            HorizontalDivider(thickness = 0.75.dp, color = colors.hairline)
+                        }
+
+                        // 5. Contact & Emergency section (compact Edit text button in section header)
+                        SectionHeader(
+                            title = "Contact & emergency",
+                            colors = colors,
+                            actionLabel = "Edit",
+                            actionTestTag = "student_profile_edit_button",
+                            onAction = {
+                                viewModel.clearProfileEditMessages()
+                                showEditSheet = true
+                            }
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(colors.surface)
+                        ) {
+                            HorizontalDivider(thickness = 0.75.dp, color = colors.hairline)
+                            val phoneVal = student.phone.trim()
+                            InfoRow(
+                                label = "Phone",
+                                value = phoneVal.ifBlank { "Not provided" },
+                                trailingActionIcon = if (phoneVal.isNotBlank()) dialIcon() else null,
+                                trailingActionDesc = if (phoneVal.isNotBlank()) "Call $phoneVal" else null,
+                                onClick = if (phoneVal.isNotBlank()) ({ dialPhone(phoneVal) }) else null,
+                                onLongClick = if (phoneVal.isNotBlank()) ({ copyWithToast(phoneVal, "Phone copied") }) else null,
+                                colors = colors
+                            )
+                            if (student.email.isNotBlank()) {
+                                InfoRow(
+                                    label = "Email",
+                                    value = student.email.trim(),
+                                    colors = colors
+                                )
+                            }
                             if (student.parentContact.isNotBlank() || student.parentPhone.isNotBlank()) {
-                                InfoRowDivider()
                                 val parentText = listOf(student.parentContact, student.parentPhone)
                                     .filter { it.isNotBlank() }
                                     .joinToString(" • ")
-                                FintechInfoRow(Icons.Default.FamilyRestroom, "Parent / Guardian", parentText)
+                                InfoRow(
+                                    label = "Parent or guardian",
+                                    value = parentText,
+                                    colors = colors
+                                )
                             }
-                            InfoRowDivider()
-                            FintechInfoRow(Icons.Default.ContactEmergency, "Emergency", student.emergencyContact.ifBlank { "—" })
-                            InfoRowDivider()
-                            FintechInfoRow(Icons.Default.Phone, "Emergency Phone", student.emergencyPhone.ifBlank { "—" }, isMono = true)
+                            val hasEmergency = student.emergencyContact.isNotBlank()
+                            val hasEmergencyPhone = student.emergencyPhone.isNotBlank()
+                            if (hasEmergency) {
+                                InfoRow(
+                                    label = "Emergency contact",
+                                    value = student.emergencyContact.trim(),
+                                    colors = colors,
+                                    showDivider = hasEmergencyPhone || student.notes.isNotBlank()
+                                )
+                            } else {
+                                EmptyStateRow(
+                                    label = "Emergency contact",
+                                    message = "Add an emergency contact",
+                                    actionLabel = "Add",
+                                    isWarning = true,
+                                    colors = colors,
+                                    onAction = {
+                                        viewModel.clearProfileEditMessages()
+                                        showEditSheet = true
+                                    },
+                                    showDivider = hasEmergencyPhone || student.notes.isNotBlank()
+                                )
+                            }
+                            if (hasEmergencyPhone) {
+                                val ePhone = student.emergencyPhone.trim()
+                                InfoRow(
+                                    label = "Emergency phone",
+                                    value = ePhone,
+                                    trailingActionIcon = dialIcon(),
+                                    trailingActionDesc = "Call emergency contact",
+                                    onClick = { dialPhone(ePhone) },
+                                    onLongClick = { copyWithToast(ePhone, "Phone copied") },
+                                    colors = colors,
+                                    showDivider = student.notes.isNotBlank()
+                                )
+                            }
                             if (student.notes.isNotBlank()) {
-                                InfoRowDivider()
-                                FintechInfoRow(Icons.AutoMirrored.Filled.Notes, "Notes", student.notes)
+                                InfoRow(
+                                    label = "Notes",
+                                    value = student.notes.trim(),
+                                    colors = colors,
+                                    showDivider = false
+                                )
                             }
+                            HorizontalDivider(thickness = 0.75.dp, color = colors.hairline)
                         }
 
-                        Spacer(Modifier.height(6.dp))
+                        // 6. Connections section (Telegram as real actionable row, never fake stat)
+                        SectionHeader(title = "Connections", colors = colors)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(colors.surface)
+                        ) {
+                            HorizontalDivider(thickness = 0.75.dp, color = colors.hairline)
+                            TelegramConnectionRow(
+                                linked = student.telegramLinked,
+                                username = student.telegramUsername,
+                                colors = colors,
+                                onLinkTelegram = { openTelegramBot() }
+                            )
+                            HorizontalDivider(thickness = 0.75.dp, color = colors.hairline)
+                        }
+
+                        Spacer(Modifier.height(DojoProfileSpacing.xxl))
                     }
                 }
             }
@@ -554,164 +731,8 @@ fun StudentProfileViewScreen(
     }
 }
 
-@Composable
-private fun HeroStatDivider() {
-    Box(
-        modifier = Modifier
-            .width(1.dp)
-            .height(26.dp)
-            .background(PureWhite.copy(alpha = 0.14f))
-    )
-}
-
-@Composable
-private fun HeroStatColumn(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    valueColor: Color = AcademyTextPrimary
-) {
-    Column(
-        modifier = modifier.padding(horizontal = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontWeight = FontWeight.Bold,
-                fontFeatureSettings = "tnum"
-            ),
-            color = valueColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = AcademyTextSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun ProfileInfoGroupCard(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    val colors = AcademyTheme.colors
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
-            ),
-            color = colors.textSecondary,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
-        Card(
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.cardSurface),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-            border = BorderStroke(1.dp, colors.divider.copy(alpha = 0.7f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                content()
-            }
-        }
-    }
-}
-
-@Composable
-private fun InfoRowDivider() {
-    HorizontalDivider(
-        color = AcademyTheme.colors.divider.copy(alpha = 0.55f),
-        thickness = 0.7.dp,
-        modifier = Modifier.padding(start = 44.dp)
-    )
-}
-
-@Composable
-private fun FintechInfoRow(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    isMono: Boolean = false
-) {
-    val colors = AcademyTheme.colors
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(9.dp))
-                .background(colors.surfaceSubtle),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = colors.brandHeading,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.textSecondary,
-            modifier = Modifier.weight(0.9f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = value,
-            style = if (isMono) {
-                MaterialTheme.typography.bodyMedium.copy(
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Medium
-                )
-            } else {
-                MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
-            },
-            color = colors.textPrimary,
-            textAlign = TextAlign.End,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1.3f)
-        )
-    }
-}
-
-private fun formatHumanDate(raw: String): String {
+private fun formatDojoGender(raw: String): String {
     val clean = raw.trim()
-    if (clean.isBlank()) return "—"
-    val datePrefix = clean.substringBefore('T').take(10)
-    return runCatching {
-        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
-        val parsed = parser.parse(datePrefix) ?: return@runCatching clean
-        SimpleDateFormat("MMM d, yyyy", Locale.US).format(parsed)
-    }.getOrElse { clean }
-}
-
-private fun formatGenderLabel(raw: String): String {
-    val clean = raw.trim()
-    if (clean.isBlank()) return "—"
+    if (clean.isBlank()) return "Not specified"
     return clean.lowercase(Locale.US).replaceFirstChar { it.titlecase(Locale.US) }
 }
-

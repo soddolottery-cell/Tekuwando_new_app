@@ -54,6 +54,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
@@ -454,11 +457,33 @@ internal fun StudentPortalShell(
         return
     }
 
+    val studentBillingState = studentState.currentBillingState()
+    val hasOpenExam = studentState.onlineExams.any { exam ->
+        val effective = exam.effectiveStatus(studentState.clockMillis)
+        exam.isBeltMatch(currentStudentBelt.ifBlank { "White Belt" }) &&
+            (effective == com.example.core.network.OnlineExamStatus.AVAILABLE ||
+                effective == com.example.core.network.OnlineExamStatus.IN_PROGRESS)
+    }
+    val studentBadges = buildMap {
+        if (studentBillingState.status == com.example.core.network.BillingCycleStatus.UNPAID) {
+            put(StudentRoutes.FEES, -1) // Clean dot badge for actionable due fee
+        }
+        if (hasOpenExam) {
+            put(StudentRoutes.PROGRESS, -1) // Clean dot badge for open exam
+        }
+    }
+    val studentBeltAccent = com.example.ui.screens.student.resolveDojoBeltAccent(
+        belt = currentStudentBelt.ifBlank { "White Belt" },
+        isDark = AcademyTheme.colors.isDark
+    )
+
     AdaptiveShellScaffold(
         destinations = localizedStudentDestinations,
         currentRoute = currentRoute,
         showTopLevelNav = showTopLevelNav,
-        badges = emptyMap(),
+        badges = studentBadges,
+        useWarmDojoChrome = true,
+        dojoAccentColor = studentBeltAccent.accentText,
         onNavigateTopLevel = ::navigateTopLevel
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -798,13 +823,48 @@ internal fun AdaptiveShellScaffold(
     currentRoute: String?,
     showTopLevelNav: Boolean,
     badges: Map<String, Int> = emptyMap(),
+    useWarmDojoChrome: Boolean = false,
+    dojoAccentColor: Color? = null,
     onNavigateTopLevel: (String) -> Unit,
     content: @Composable () -> Unit
 ) {
+    val isDark = AcademyTheme.colors.isDark
+    val barBg = when {
+        useWarmDojoChrome && isDark -> Color(0xFF0F172A)
+        useWarmDojoChrome -> Color(0xFFF3EFE6)
+        else -> NavyDeep
+    }
+    val canvasBg = when {
+        useWarmDojoChrome && isDark -> Color(0xFF0B1220)
+        useWarmDojoChrome -> Color(0xFFFAF7F2)
+        else -> NavyDeep
+    }
+    val borderCol = when {
+        useWarmDojoChrome && isDark -> Color(0xFF22304A)
+        useWarmDojoChrome -> Color(0xFFE6E0D6)
+        else -> com.example.ui.theme.AcademyNavyBorder
+    }
+    val selectedFg = when {
+        useWarmDojoChrome && dojoAccentColor != null -> dojoAccentColor
+        useWarmDojoChrome && isDark -> Color(0xFFD4B248)
+        useWarmDojoChrome -> Color(0xFF0F172A)
+        else -> GoldBright
+    }
+    val indicatorCol = when {
+        useWarmDojoChrome && isDark -> (dojoAccentColor ?: Color(0xFFD4B248)).copy(alpha = 0.22f)
+        useWarmDojoChrome -> (dojoAccentColor ?: Color(0xFF0F172A)).copy(alpha = 0.14f)
+        else -> GoldPrimary.copy(alpha = 0.18f)
+    }
+    val unselectedFg = when {
+        useWarmDojoChrome && isDark -> Color(0xFF94A3B8)
+        useWarmDojoChrome -> Color(0xFF64748B)
+        else -> PureWhite.copy(alpha = 0.68f)
+    }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(NavyDeep)
+            .background(canvasBg)
     ) {
         val useNavigationRail = maxWidth >= 600.dp
 
@@ -817,13 +877,13 @@ internal fun AdaptiveShellScaffold(
             ) {
                 if (showTopLevelNav) {
                     Surface(
-                        color = NavyDeep,
-                        contentColor = PureWhite,
+                        color = barBg,
+                        contentColor = selectedFg,
                         modifier = Modifier.fillMaxHeight()
                     ) {
                         NavigationRail(
-                            containerColor = NavyDeep,
-                            contentColor = PureWhite,
+                            containerColor = barBg,
+                            contentColor = selectedFg,
                             header = {
                                 Spacer(Modifier.height(6.dp))
                                 AcademyLogoBadge(size = 36.dp)
@@ -833,42 +893,46 @@ internal fun AdaptiveShellScaffold(
                                 .verticalScroll(rememberScrollState())
                                 .testTag("adaptive_navigation_rail")
                         ) {
-                        destinations.forEach { dest ->
-                            val selected = currentRoute == dest.route
-                            val badgeCount = badges[dest.route] ?: 0
-                            NavigationRailItem(
-                                selected = selected,
-                                onClick = { onNavigateTopLevel(dest.route) },
-                                icon = {
-                                    DestinationIcon(
-                                        selected = selected,
-                                        dest = dest,
-                                        badgeCount = badgeCount
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        text = dest.label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                },
-                                colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = GoldBright,
-                                    selectedTextColor = GoldBright,
-                                    indicatorColor = GoldPrimary.copy(alpha = 0.18f),
-                                    unselectedIconColor = PureWhite.copy(alpha = 0.68f),
-                                    unselectedTextColor = PureWhite.copy(alpha = 0.68f)
-                                ),
-                            modifier = Modifier.testTag(dest.testTag)
-                            )
-                        }
+                            destinations.forEach { dest ->
+                                val selected = currentRoute == dest.route
+                                val badgeCount = badges[dest.route] ?: 0
+                                NavigationRailItem(
+                                    selected = selected,
+                                    onClick = { onNavigateTopLevel(dest.route) },
+                                    icon = {
+                                        DestinationIcon(
+                                            selected = selected,
+                                            dest = dest,
+                                            badgeCount = badgeCount,
+                                            tint = if (selected) selectedFg else unselectedFg,
+                                            badgeColor = if (useWarmDojoChrome) Color(0xFFB45309) else GoldBright
+                                        )
+                                    },
+                                    label = {
+                                        Text(
+                                            text = dest.label,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                            ),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    },
+                                    colors = NavigationRailItemDefaults.colors(
+                                        selectedIconColor = selectedFg,
+                                        selectedTextColor = selectedFg,
+                                        indicatorColor = indicatorCol,
+                                        unselectedIconColor = unselectedFg,
+                                        unselectedTextColor = unselectedFg
+                                    ),
+                                    modifier = Modifier.testTag(dest.testTag)
+                                )
+                            }
                         }
                     }
                     VerticalDivider(
                         thickness = 1.dp,
-                        color = com.example.ui.theme.AcademyNavyBorder
+                        color = borderCol
                     )
                 }
 
@@ -876,14 +940,14 @@ internal fun AdaptiveShellScaffold(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .background(AcademyTheme.colors.pageBackground)
+                        .background(if (useWarmDojoChrome) canvasBg else AcademyTheme.colors.pageBackground)
                 ) {
                     content()
                 }
             }
         } else {
             Scaffold(
-                containerColor = NavyDeep,
+                containerColor = canvasBg,
                 contentWindowInsets = WindowInsets.statusBars,
                 bottomBar = {
                     AnimatedVisibility(
@@ -891,86 +955,60 @@ internal fun AdaptiveShellScaffold(
                         enter = expandVertically(tween(180, easing = FastOutSlowInEasing)) + fadeIn(tween(160)),
                         exit = shrinkVertically(tween(150, easing = FastOutSlowInEasing)) + fadeOut(tween(140))
                     ) {
-                        Surface(
-                            color = NavyDeep,
-                            contentColor = PureWhite,
-                            tonalElevation = 0.dp,
-                            shadowElevation = 0.dp,
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .background(barBg)
                                 .testTag("adaptive_bottom_bar")
                         ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .windowInsetsPadding(WindowInsets.navigationBars)
+                            HorizontalDivider(
+                                thickness = 0.75.dp,
+                                color = borderCol
+                            )
+                            NavigationBar(
+                                containerColor = barBg,
+                                contentColor = selectedFg,
+                                tonalElevation = 0.dp,
+                                windowInsets = WindowInsets.navigationBars,
+                                modifier = Modifier.heightIn(min = 80.dp)
                             ) {
-                                HorizontalDivider(
-                                    thickness = 1.dp,
-                                    color = com.example.ui.theme.AcademyNavyBorder
-                                )
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(min = 56.dp)
-                                        .padding(horizontal = 4.dp),
-                                    horizontalArrangement = Arrangement.SpaceEvenly,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    destinations.forEach { dest ->
-                                        val selected = currentRoute == dest.route
-                                        val badgeCount = badges[dest.route] ?: 0
-                                        val pillColor by animateColorAsState(
-                                            targetValue = if (selected) GoldPrimary.copy(alpha = 0.20f) else Color.Transparent,
-                                            animationSpec = tween(180),
-                                            label = "footer_pill_${dest.route}"
-                                        )
-                                        val itemTint by animateColorAsState(
-                                            targetValue = if (selected) GoldBright else PureWhite.copy(alpha = 0.64f),
-                                            animationSpec = tween(180),
-                                            label = "footer_tint_${dest.route}"
-                                        )
-                                        Column(
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .heightIn(min = 56.dp)
-                                                .minimumInteractiveComponentSize()
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .clickable { onNavigateTopLevel(dest.route) }
-                                                .padding(vertical = 4.dp)
-                                                .testTag(dest.testTag),
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.Center
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .width(42.dp)
-                                                    .height(26.dp)
-                                                    .clip(RoundedCornerShape(50))
-                                                    .background(pillColor),
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                DestinationIcon(
-                                                    selected = selected,
-                                                    dest = dest,
-                                                    badgeCount = badgeCount,
-                                                    tint = itemTint
-                                                )
-                                            }
-                                            Spacer(Modifier.height(2.dp))
+                                destinations.forEach { dest ->
+                                    val selected = currentRoute == dest.route
+                                    val badgeCount = badges[dest.route] ?: 0
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = { onNavigateTopLevel(dest.route) },
+                                        alwaysShowLabel = true,
+                                        icon = {
+                                            DestinationIcon(
+                                                selected = selected,
+                                                dest = dest,
+                                                badgeCount = badgeCount,
+                                                tint = if (selected) selectedFg else unselectedFg,
+                                                badgeColor = if (useWarmDojoChrome) Color(0xFFDC2626) else GoldBright
+                                            )
+                                        },
+                                        label = {
                                             Text(
                                                 text = dest.label,
                                                 style = MaterialTheme.typography.labelSmall.copy(
-                                                    fontSize = 10.5.sp,
-                                                    lineHeight = 12.sp,
-                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                                    fontSize = 11.5.sp,
+                                                    lineHeight = 14.sp,
+                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                                                 ),
-                                                color = itemTint,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis
                                             )
-                                        }
-                                    }
+                                        },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = selectedFg,
+                                            selectedTextColor = selectedFg,
+                                            indicatorColor = indicatorCol,
+                                            unselectedIconColor = unselectedFg,
+                                            unselectedTextColor = unselectedFg
+                                        ),
+                                        modifier = Modifier.testTag(dest.testTag)
+                                    )
                                 }
                             }
                         }
@@ -985,7 +1023,7 @@ internal fun AdaptiveShellScaffold(
                         .let { mod ->
                             if (!showTopLevelNav) mod.windowInsetsPadding(WindowInsets.navigationBars) else mod
                         }
-                        .background(AcademyTheme.colors.pageBackground)
+                        .background(if (useWarmDojoChrome) canvasBg else AcademyTheme.colors.pageBackground)
                 ) {
                     content()
                 }
@@ -999,35 +1037,48 @@ private fun DestinationIcon(
     selected: Boolean,
     dest: TopLevelDestination,
     badgeCount: Int,
-    tint: Color = if (selected) GoldBright else PureWhite.copy(alpha = 0.68f)
+    tint: Color = if (selected) GoldBright else PureWhite.copy(alpha = 0.68f),
+    badgeColor: Color = GoldBright
 ) {
     val iconScale by animateFloatAsState(
-        targetValue = if (selected) 1.08f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
+        targetValue = if (selected) 1.06f else 1f,
+        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
         label = "nav_icon_scale_${dest.route}"
     )
     val iconModifier = Modifier
-        .size(20.dp)
+        .size(22.dp)
         .graphicsLayer {
             scaleX = iconScale
             scaleY = iconScale
         }
     val icon = if (selected) dest.selectedIcon else dest.unselectedIcon
-    if (badgeCount > 0) {
-        BadgedBox(
-            badge = {
-                Badge(containerColor = GoldBright, contentColor = NavyDeep) {
-                    Text(badgeCount.coerceAtMost(99).toString())
+    when {
+        badgeCount == -1 -> {
+            BadgedBox(
+                badge = {
+                    Badge(
+                        containerColor = badgeColor,
+                        modifier = Modifier.size(8.dp)
+                    )
                 }
+            ) {
+                Icon(imageVector = icon, contentDescription = dest.label, tint = tint, modifier = iconModifier)
             }
-        ) {
+        }
+        badgeCount > 0 -> {
+            BadgedBox(
+                badge = {
+                    Badge(containerColor = badgeColor, contentColor = PureWhite) {
+                        Text(badgeCount.coerceAtMost(99).toString())
+                    }
+                }
+            ) {
+                Icon(imageVector = icon, contentDescription = dest.label, tint = tint, modifier = iconModifier)
+            }
+        }
+        else -> {
             Icon(imageVector = icon, contentDescription = dest.label, tint = tint, modifier = iconModifier)
         }
-    } else {
-        Icon(imageVector = icon, contentDescription = dest.label, tint = tint, modifier = iconModifier)
     }
 }
 

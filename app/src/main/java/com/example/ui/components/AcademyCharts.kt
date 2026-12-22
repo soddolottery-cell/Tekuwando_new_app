@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.AcademyTheme
 import com.example.ui.theme.GoldPrimary
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.PureWhite
 import kotlin.math.max
 
@@ -127,8 +126,8 @@ fun AcademyDonutChart(
                 Text(
                     text = centerValue,
                     style = MaterialTheme.typography.titleMedium.copy(
-                        fontFamily = JetBrainsMonoFontFamily,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum"
                     ),
                     color = colors.textPrimary,
                     maxLines = 1
@@ -183,8 +182,8 @@ fun AcademyDonutChart(
                         Text(
                             text = "${slice.value} ($pct%)",
                             style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum"
                             ),
                             color = colors.textSecondary
                         )
@@ -267,8 +266,8 @@ fun AcademyCircularGauge(
             Text(
                 text = valueText,
                 style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum"
                 ),
                 color = valueColor,
                 maxLines = 1

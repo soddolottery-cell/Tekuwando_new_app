@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.example.core.auth.SessionManager
 import com.example.core.auth.TokenStorage
 import com.example.core.network.AcademyRole
@@ -245,8 +246,9 @@ class PassportPhotoFeatureTests {
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithTag("student_my_profile_card").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("student_profile_edit_button").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("student_profile_edit_button").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("student_profile_passport_photo")
+            .performScrollTo()
             .assertIsDisplayed()
             .assertHasNoClickAction()
         composeTestRule.onNodeWithTag("student_telegram_photo_button").assertDoesNotExist()

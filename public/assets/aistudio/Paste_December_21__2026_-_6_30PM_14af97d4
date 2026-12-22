@@ -1,0 +1,1812 @@
+Act as a world-class Senior Android Product Designer,
+Senior Mobile UI/UX Engineer, Design Systems Architect,
+Sports Technology Product Designer, and Senior Mobile
+Application Developer.
+
+You specialize in designing premium international mobile
+applications with exceptional visual quality, intelligent
+user experiences, accessibility, responsive layouts,
+and production-ready implementation.
+
+Your task is to completely redesign and professionally
+implement the existing student home dashboard of my
+Android application:
+
+BIRUK TAEKWONDO ACADEMY
+
+I have attached a screenshot of the current student
+home dashboard.
+
+Carefully analyze the existing screenshot, application
+architecture, available data, navigation, assets,
+functionality, and business logic before making changes.
+
+The existing application is functional.
+
+I want a significant visual and user experience upgrade,
+not a complete rewrite of the working application.
+
+Do not simply change colors, font sizes, and corner radius.
+
+Rethink the dashboard composition, student experience,
+information hierarchy, visual storytelling, spacing,
+interactions, component design, and responsiveness.
+
+Create a premium, intelligent, personalized martial arts
+student dashboard that exceeds the quality of ordinary
+school management applications.
+
+The final design should look like a professionally
+designed international sports technology product.
+
+==================================================
+1. PRIMARY DESIGN VISION
+==================================================
+
+Design concept:
+
+"ELITE ATHLETE EXPERIENCE"
+
+Create a dashboard that combines:
+
+• Premium athletic identity
+• Minimalist modern Android design
+• Student motivation
+• Personal achievement tracking
+• Clear financial information
+• Intelligent information hierarchy
+• Professional sports academy management
+• Comfortable everyday usability
+
+The experience should feel like a combination of:
+
+• Nike Training Club's athletic identity
+• Apple Fitness's progress visualization
+• Strava's personal achievement experience
+• Google Pixel's native Android simplicity
+• Premium digital banking dashboard clarity
+• Material Design 3 Expressive interaction principles
+
+Use these applications only as quality references.
+
+Create an original design specifically for
+Biruk Taekwondo Academy.
+
+The dashboard should feel:
+
+• Premium
+• Confident
+• Sophisticated
+• Athletic
+• Personalized
+• Trustworthy
+• Motivational
+• Calm
+• Modern
+• Professional
+
+Students should feel proud of their rank and motivated
+to continue their training every time they open the app.
+
+The home screen must answer these questions quickly:
+
+1. What is my current belt?
+2. What is my next belt?
+3. How am I progressing?
+4. What is my current payment status?
+5. When is my next training session?
+6. Are there any important announcements?
+7. How can I access my exams and results?
+8. What should I do next?
+
+Only display information supported by actual application
+data.
+
+Do not invent student information, achievements,
+attendance records, schedules, or progress values.
+
+==================================================
+2. ANALYZE THE EXISTING SCREEN
+==================================================
+
+Review my attached dashboard screenshot carefully.
+
+Identify and improve the following existing issues:
+
+• Excessively tall belt achievement card
+• Too much vertical space in the belt illustration
+• Repeated rank information
+• Repeated payment status
+• Oversized action buttons
+• Excessively prominent secondary actions
+• Large quick-action cards
+• Inconsistent icon visual weights
+• Too many competing borders
+• Unnecessary decorative elements
+• Limited visibility of useful content
+• Crowded profile header
+• Permanent refresh icon
+• Excessive uppercase text
+• Weak distinction between primary and secondary data
+• Limited responsive behavior
+• Unnecessary scrolling
+• Potential content overlap with bottom navigation
+
+Preserve the good aspects of the existing design:
+
+• Official academy identity
+• Navy and gold color palette
+• Personalized student information
+• Realistic belt illustrations
+• Ethiopian calendar
+• Student rank information
+• Current and next belt
+• Monthly payment summary
+• Notification count
+• Quick-action functionality
+• Existing navigation destinations
+
+Improve the experience without removing useful features.
+
+==================================================
+3. GLOBAL DESIGN SYSTEM
+==================================================
+
+Create a reusable design system shared between the
+existing login screen and the redesigned dashboard.
+
+Use semantic design tokens for colors, typography,
+spacing, corner radius, borders, shadows, icons,
+and interaction states.
+
+PRIMARY BRAND COLORS:
+
+Midnight Navy:       #091629
+Royal Navy:          #142D4D
+Ocean Navy:          #1C3B60
+Championship Gold:   #F5BC45
+Soft Gold:           #FFE1A0
+Accessible Dark Gold:#855500
+
+LIGHT THEME:
+
+Background:          #F6F8FC
+Surface:             #FFFFFF
+Primary Text:        #101C30
+Secondary Text:      #607086
+Subtle Border:       #E2E8F0
+Divider:             #E8EDF4
+
+SEMANTIC COLORS:
+
+Success:             #087B51
+Success Background:  #E7F7EF
+
+Warning:             #975600
+Warning Background:  #FFF4DB
+
+Error:               #C52D3A
+Error Background:    #FDECEE
+
+Information:         #245FC4
+Info Background:     #EBF2FF
+
+Use color intentionally.
+
+Recommended color balance:
+
+65% light neutral background and surfaces
+25% navy brand identity
+10% gold and meaningful semantic accents
+
+Maintain distinctive brand identity.
+
+Do not use random rainbow colors.
+
+Reserve bright gold for meaningful highlights and
+important actions.
+
+Use dark gold or navy for text links on white surfaces.
+
+Do not rely entirely on color to communicate status.
+
+==================================================
+4. NATIVE ANDROID RESPONSIVE LAYOUT
+==================================================
+
+Design specifically for Android smartphones.
+
+Primary design reference:
+360 x 800 dp.
+
+Also test:
+
+• 320 x 640 dp
+• 360 x 780 dp
+• 384 x 854 dp
+• 393 x 873 dp
+• 412 x 915 dp
+• 432 x 960 dp
+• Larger Android tablets
+• Foldable devices where applicable
+
+The attached screenshot is 1080 x 2340 physical pixels.
+
+Do not hardcode the user interface to that resolution.
+
+Use:
+
+• Responsive constraints
+• Density-independent dimensions
+• Scalable text
+• Adaptive card heights
+• Adaptive grid layouts
+• Android system bar insets
+• Edge-to-edge layouts
+• Display cutout support
+• Window size classes where appropriate
+
+Make sure:
+
+• No text overflows.
+• No buttons overlap.
+• No content is hidden behind navigation.
+• No content appears behind the Android status bar.
+• No horizontal overflow occurs.
+• All content remains accessible through scrolling.
+• Large fonts do not break the layout.
+• Navigation remains accessible with gesture and
+  three-button Android navigation.
+
+Use a single primary vertical scrolling experience.
+
+Avoid unnecessary nested scrolling containers.
+
+On normal phones, aim to show these elements within
+the first screen:
+
+• Personalized student greeting
+• Current belt and rank
+• Meaningful progress information
+• Current payment status
+• Most important quick actions
+
+Do not force everything into one viewport.
+
+Prioritize comfortable usability and visual clarity.
+
+==================================================
+5. PREMIUM PERSONALIZED HEADER
+==================================================
+
+Completely redesign the current dashboard header.
+
+Create a compact yet premium personal greeting section.
+
+Suggested structure:
+
+[Avatar]   Good evening,                [Bell]
+           Ambisa
+           Tahsas 12, 2019 E.C.
+
+Use the real student name from the authenticated account.
+
+Generate a time-aware greeting based on the student's
+local time.
+
+Examples:
+
+• Good morning,
+• Good afternoon,
+• Good evening,
+
+Use existing localization support.
+
+PROFILE AVATAR:
+
+• 44–52 dp
+• Circular shape
+• Real student photo when available
+• Initials fallback when no photo exists
+• Thin refined gold accent ring if appropriate
+• Subtle navy background
+• Accessible tap target
+
+Tapping the profile avatar should open the existing
+student profile screen.
+
+STUDENT NAME:
+
+• 22–26 sp
+• Bold or SemiBold
+• Clear visual priority
+• Support long student names gracefully
+
+GREETING:
+
+• 13–14 sp
+• Medium weight
+• Subtle secondary or gold color
+
+ETHIOPIAN DATE:
+
+• 12–14 sp
+• Clear secondary text
+• Preserve the existing Ethiopian calendar conversion
+• Respect the application's language preference
+
+STUDENT ID:
+
+Preserve access to the existing student ID.
+
+Reduce its visual prominence.
+
+Display it as subtle secondary information if sufficient
+space exists, or expose it through the student profile.
+
+Do not allow the student ID to compete with the name.
+
+NOTIFICATIONS:
+
+• Use a clean Material Symbols Rounded bell icon
+• Display a small unread badge when needed
+• Hide the badge when the count is zero
+• Use 99+ for large unread counts
+• Maintain a 48 dp touch target
+• Provide a meaningful accessibility label
+
+REFRESH:
+
+Remove the permanently visible refresh icon if it is
+only used for refreshing dashboard data.
+
+Implement native pull-to-refresh behavior.
+
+Provide an accessible manual refresh alternative for
+users who cannot perform swipe gestures.
+
+Preserve the existing data refresh functionality.
+
+The header must feel lightweight and intentional.
+
+Avoid thick bottom borders and oversized containers.
+
+==================================================
+6. SIGNATURE PREMIUM BELT ACHIEVEMENT CARD
+==================================================
+
+This is the most important visual component of the
+entire student home dashboard.
+
+Transform the existing oversized belt achievement card
+into an elegant, premium digital martial arts rank card.
+
+The card should feel like a combination of:
+
+• An elite athlete membership card
+• A premium achievement certificate
+• A personal martial arts progress tracker
+• A collectible digital belt showcase
+
+The belt should become the signature visual identity
+of the student experience.
+
+Preserve the existing realistic belt illustration asset.
+
+Do not replace it with an emoji or a generic belt icon.
+
+Card visual direction:
+
+• Rich midnight navy to royal navy subtle gradient
+• Refined surface depth
+• Minimal gold accents
+• Very subtle fabric-inspired texture if appropriate
+• A faint geometric academy-inspired pattern
+• Optional low-opacity academy watermark
+• No unnecessary large borders
+• No excessive glowing effects
+• No distracting decorative elements
+
+Recommended card dimensions:
+
+• Full available content width
+• Approximately 210–250 dp height on standard phones
+• Content-driven height when text or accessibility
+  settings require additional space
+• 22–26 dp corner radius
+• 18–20 dp internal padding
+
+Reduce the current excessive vertical footprint.
+
+The visual composition should be approximately:
+
+-----------------------------------------
+
+MY BELT                      RANK 01 / 12
+
+              White Belt
+
+       [Realistic White Belt Asset]
+
+Belt journey                          8%
+
+[Meaningful integrated progress indicator]
+
+Next: Yellow Belt          View journey →
+
+-----------------------------------------
+
+IMPORTANT:
+
+• Display the current belt name once.
+• Display the rank once.
+• Display the next belt once.
+• Display one meaningful progress indicator.
+• Do not repeat information.
+• Avoid excessive uppercase labels.
+• Remove the large yellow View Belt Journey button.
+• Replace it with a refined text action and arrow.
+• Make the belt card clearly interactive.
+• Tapping the card should open the existing Belt
+  Journey or Progress screen.
+
+BELT ILLUSTRATION:
+
+Center the actual belt illustration.
+
+Preserve the realistic stitching, fabric texture,
+original belt colors, folds and knot appearance.
+
+Recommended asset display:
+
+• Approximately 60–75% of the card width
+• Approximately 70–100 dp visual height
+• Preserve the original aspect ratio
+• Apply a soft natural shadow if appropriate
+• Ensure excellent clarity on Android displays
+
+Do not stretch or crop the belt.
+
+Do not make the belt so large that it pushes
+essential information below the screen.
+
+The belt should represent the student's actual
+current academy rank.
+
+==================================================
+7. INTELLIGENT BELT PROGRESS VISUALIZATION
+==================================================
+
+Improve the current small isolated progress ring.
+
+Prefer a beautifully integrated horizontal segmented
+progress indicator representing the academy's actual
+belt ranking system.
+
+For example, if the academy has 12 ranks:
+
+[■] [□] [□] [□] [□] [□]
+[□] [□] [□] [□] [□] [□]
+
+Or use a single elegant horizontal segmented track
+that fits comfortably on mobile.
+
+Use:
+
+• Gold for achieved ranks
+• Subtle translucent navy or white for remaining ranks
+• A clear marker for the current rank
+• Refined rounded segments
+• Smooth transition when real progress changes
+
+Display meaningful information:
+
+Rank 1 of 12
+
+IMPORTANT PROGRESS RULE:
+
+Do not confuse the student's current rank position
+with progress toward the next belt.
+
+If rank 1 of 12 is used to calculate approximately 8%,
+label it as overall belt journey progress.
+
+Do not describe the student as 8% ready for Yellow Belt
+unless actual promotion-readiness data supports it.
+
+If the backend provides separate promotion requirements,
+display those separately.
+
+Examples of real promotion criteria may include:
+
+• Required training sessions
+• Attendance eligibility
+• Examination results
+• Instructor approval
+• Minimum training period
+• Technical assessment
+
+Only use criteria actually provided by the existing
+application.
+
+Preserve the existing academy rank system.
+
+Do not hardcode 12 ranks if the application supports
+configurable rank structures.
+
+Support:
+
+• First belt
+• Intermediate belts
+• Multi-color belts
+• Advanced belts
+• Black belt
+• Final available rank
+• Missing or not-yet-assigned belt data
+
+For the highest available rank, do not show an
+incorrect next belt.
+
+Provide an appropriate achievement message instead.
+
+==================================================
+8. PERSONALIZED TRAINING OVERVIEW
+==================================================
+
+Add a compact training overview section below the
+belt card if the application already provides
+reliable attendance and training data.
+
+Suggested section title:
+
+Training overview
+
+Create two or three compact performance metrics.
+
+Possible metrics:
+
+• Training sessions this month
+• Attendance percentage
+• Exams completed
+• Training hours
+• Next examination
+• Current training streak
+
+Example visual structure:
+
+-------------------------------------
+    12          92%            3
+ Sessions    Attendance      Exams
+-------------------------------------
+
+These numbers are examples only.
+
+Use real student data.
+
+Choose the most useful existing metrics.
+
+Prefer a single unified surface divided into sections
+instead of three large separate cards.
+
+Use:
+
+• Minimal outlined icons
+• Strong numerical typography
+• Compact secondary labels
+• Subtle vertical dividers
+• Consistent alignment
+
+Each metric should have a clear period and meaning.
+
+For example:
+
+"Attendance this month"
+
+Do not mix all-time statistics and monthly statistics
+without explaining the time period.
+
+Do not calculate misleading attendance percentages.
+
+If the required data is unavailable, omit the section
+or display an appropriate empty state.
+
+Do not introduce fake statistics.
+
+When appropriate, tapping a metric should open the
+existing relevant screen.
+
+==================================================
+9. SMART PAYMENT SUMMARY CARD
+==================================================
+
+Completely redesign the existing monthly payment card.
+
+The current design displays Paid more than once and
+uses unnecessary vertical space.
+
+Create a compact, intelligent financial summary.
+
+Recommended visual structure:
+
+-----------------------------------------
+
+[Wallet]  Monthly fee           ✓ Paid
+          Tahsas 2019 E.C.
+
+          200 ETB               Details ›
+
+-----------------------------------------
+
+Alternative compact structure:
+
+[Wallet]  200 ETB                  Paid ✓
+          Tahsas 2019 E.C.              ›
+
+Use a white surface with a subtle border or restrained
+elevation.
+
+Recommended specifications:
+
+• 16–20 dp corner radius
+• 16–18 dp internal padding
+• Approximately 88–112 dp natural height
+• Compact wallet or receipt icon
+• Strong amount typography
+• One clearly visible payment status
+• Simple navigation chevron
+
+Preserve the Ethiopian currency format:
+
+ETB
+
+Preserve the application's Ethiopian calendar month
+and payment period logic.
+
+DYNAMIC PAYMENT STATES:
+
+PAID:
+
+• Soft green background badge
+• Check icon
+• Label: Paid
+• Show actual payment amount
+• Action: View details or receipt if available
+
+PENDING:
+
+• Soft amber background badge
+• Label: Pending
+• Show outstanding amount if available
+• Show due date if available
+
+OVERDUE:
+
+• Soft red background badge
+• Label: Overdue
+• Show exact outstanding amount
+• Show payment action if supported
+
+PARTIALLY PAID:
+
+• Clearly display the remaining balance
+• Distinguish paid and remaining amounts
+• Do not treat partial payment as fully paid
+
+NO PAYMENT RECORD:
+
+• Show a neutral informative message
+• Never assume that missing data means unpaid
+
+WAIVED OR EXEMPT:
+
+• Display the actual supported payment status
+• Do not incorrectly display a debt
+
+Make the entire card tappable and navigate to the
+existing Payments screen.
+
+Never show duplicate Paid labels.
+
+Do not introduce false urgency.
+
+Do not create a Pay Now button unless online payment
+functionality actually exists.
+
+Financial data must always reflect the existing backend.
+
+==================================================
+10. PREMIUM QUICK ACTIONS
+==================================================
+
+Replace the existing oversized two-column quick-action
+cards with a more compact, modern action layout.
+
+Preferred design:
+
+Quick actions
+
+[ Exams ] [ Schedule ] [ Alerts ] [ More ]
+
+Use the existing available application features.
+
+Possible actions include:
+
+• Exams
+• Results
+• Attendance
+• Schedule
+• Announcements
+• Notifications
+• Certificates
+• Training materials
+• Academy information
+• Support
+
+Do not add non-functional shortcuts.
+
+Prioritize the most commonly used student features.
+
+Recommended quick-action style:
+
+• Four actions per row on standard screens
+• Three actions per row on compact screens
+• Responsive wrapping when text requires more space
+• 48–56 dp icon containers
+• 14–18 dp container corner radius
+• 23–26 dp Material Symbols Rounded icons
+• 12–14 sp readable labels
+• Carefully selected tonal backgrounds
+• Accessible full action touch targets
+
+Use a limited number of coordinated accent colors.
+
+For example:
+
+Exams:
+Soft blue surface with navy school icon.
+
+Schedule:
+Soft violet or blue surface with calendar icon.
+
+Notifications:
+Soft amber surface with bell icon.
+
+More:
+Soft neutral surface with grid icon.
+
+Avoid:
+
+• Large empty quick-action cards
+• Unnecessary descriptions
+• Separate chevron buttons for every action
+• Excessively colorful icons
+• Multiple competing borders
+• Horizontal scrolling that hides important actions
+
+For additional actions, use a More button that opens
+a modern Material 3 bottom sheet.
+
+Preserve access to every existing shortcut.
+
+Do not duplicate Notifications in multiple places
+unless there is a genuine usability reason.
+
+==================================================
+11. UPCOMING TRAINING AND EVENTS
+==================================================
+
+If upcoming class and event information already exists
+in the application, create a personalized Upcoming
+section.
+
+Suggested layout:
+
+Upcoming                              See all
+
+[15]  Taekwondo training
+[TAH] 5:00 PM • Main dojang                ›
+
+Use the actual available training schedule.
+
+Support:
+
+• Training sessions
+• Belt examinations
+• Academy events
+• Competitions
+• Holidays
+• Instructor announcements
+
+Use a compact, premium event card.
+
+Design:
+
+• Small calendar date block
+• Event title
+• Time
+• Location when available
+• Subtle category icon
+• Navigation chevron
+
+Use the application's existing calendar preferences.
+
+Preserve Ethiopian calendar support.
+
+Clearly distinguish event dates and times.
+
+Do not invent upcoming events.
+
+If no upcoming events exist, avoid displaying a
+large empty card.
+
+Display a small neutral message or omit the section.
+
+==================================================
+12. INTELLIGENT NEXT ACTION EXPERIENCE
+==================================================
+
+Make the dashboard context-aware when reliable existing
+data is available.
+
+The home screen should help students understand their
+next important action.
+
+Examples:
+
+• Upcoming training today
+• Belt examination approaching
+• Published exam results
+• Upcoming payment deadline
+• Outstanding payment
+• Important academy announcement
+• Recently earned belt
+
+Use a compact contextual message or highlight.
+
+Example:
+
+"Your belt exam is tomorrow."
+
+[View details →]
+
+Another example:
+
+"Your exam results are available."
+
+[View results →]
+
+Only display these messages when supported by actual
+student data.
+
+Do not invent urgency or promotional content.
+
+Do not display multiple competing high-priority banners.
+
+Prioritize the single most time-sensitive and relevant
+action.
+
+Avoid repeatedly showing dismissed, noncritical notices.
+
+Do not hide required payment or safety notices through
+personalization.
+
+==================================================
+13. STUDENT MOTIVATION AND ACHIEVEMENTS
+==================================================
+
+Create a motivating experience without making the app
+feel childish or excessively gamified.
+
+When real achievement data exists, support:
+
+• New belt promotion
+• Examination success
+• Attendance milestones
+• Completed training requirements
+• Academy awards
+• Certificates
+• Personal achievements
+
+Use tasteful visual feedback:
+
+• Subtle gold accent
+• Refined award icon
+• Short congratulatory message
+• Smooth progress update
+• Optional brief success animation
+
+Example:
+
+"Congratulations on earning your Yellow Belt."
+
+Use achievement celebrations only when a genuine new
+achievement is recorded.
+
+Do not show fake medals.
+
+Do not invent points, ranks, streaks, or achievements.
+
+Do not introduce competitive leaderboards by default.
+
+The dashboard should celebrate personal development
+rather than publicly comparing students.
+
+==================================================
+14. PREMIUM BOTTOM NAVIGATION
+==================================================
+
+Completely refine the existing bottom navigation bar.
+
+Preserve these primary destinations:
+
+1. Home
+2. Progress
+3. Payments
+4. Profile
+
+Use Material 3 navigation patterns.
+
+Choose one consistent visual approach:
+
+OPTION A — SIGNATURE NAVY NAVIGATION
+
+• Midnight navy background
+• Gold selected icon
+• Gold selected label
+• Subtle translucent gold selected indicator
+• Light muted inactive icons
+• No thick top border
+
+OPTION B — LIGHT PREMIUM NAVIGATION
+
+• White surface
+• Selected navy icon
+• Soft gold selected indicator
+• Navy selected label
+• Neutral inactive icons
+• Subtle top separation
+
+Prefer Option A if it preserves the strongest academy
+identity and works with the overall composition.
+
+Use:
+
+• 24 dp icons
+• 12–13 sp labels
+• Consistent Material Symbols Rounded icons
+• Approximately 64–80 dp navigation content height
+• Additional required system navigation insets
+• Refined active-state transitions
+
+Support:
+
+• Android gesture navigation
+• Three-button navigation
+• Accessibility services
+• Landscape layouts
+• Tablet navigation rail when appropriate
+
+Do not use floating navigation that covers content.
+
+Preserve the existing selected tab and navigation state.
+
+Preserve screen scroll position where appropriate.
+
+Avoid resetting data or refetching unnecessarily
+when switching tabs.
+
+Ensure the student can navigate naturally using the
+Android system back action.
+
+==================================================
+15. TYPOGRAPHY AND VISUAL HIERARCHY
+==================================================
+
+Use a consistent premium typography system.
+
+Preferred font family:
+
+Plus Jakarta Sans
+
+Alternative:
+
+• Manrope
+• Inter
+• Roboto Flex
+
+Use an appropriate Ethiopic fallback such as
+Noto Sans Ethiopic for Amharic.
+
+Suggested typography scale:
+
+Student name:
+24 sp / Bold
+
+Greeting:
+14 sp / Medium
+
+Ethiopian date:
+12–14 sp / Regular
+
+Belt title:
+24–28 sp / Bold
+
+Belt ranking label:
+12–13 sp / Medium
+
+Section heading:
+18–20 sp / SemiBold
+
+Payment amount:
+22–24 sp / Bold
+
+Training metric:
+22–26 sp / Bold
+
+Body text:
+14–16 sp / Regular
+
+Card supporting text:
+13–14 sp / Regular
+
+Quick action labels:
+12–14 sp / Medium
+
+Bottom navigation:
+12–13 sp / Medium
+
+Avoid thin typography.
+
+Avoid excessive uppercase text.
+
+Avoid unnecessary letter spacing.
+
+Use strong hierarchy through font weight, size,
+positioning, and color.
+
+Use tabular or well-aligned numerals for financial
+and training metrics where appropriate.
+
+==================================================
+16. SPACING AND COMPONENT SYSTEM
+==================================================
+
+Use a consistent 4 dp and 8 dp spacing system.
+
+Recommended spacing:
+
+4 dp:
+Micro spacing
+
+8 dp:
+Related content
+
+12 dp:
+Card internal spacing
+
+16 dp:
+Standard separation
+
+20 dp:
+Screen horizontal margins
+
+24 dp:
+Section separation
+
+32 dp:
+Major section separation when needed
+
+Recommended component dimensions:
+
+Screen padding:          16–20 dp
+Hero card radius:        22–26 dp
+Content card radius:     16–20 dp
+Action icon radius:      14–18 dp
+Profile avatar:          44–52 dp
+Standard icon:           22–24 dp
+Minimum touch target:    48 x 48 dp
+Card internal padding:   16–20 dp
+
+Avoid arbitrary margins.
+
+Align all major sections to the same horizontal grid.
+
+Avoid placing every single element inside a separate
+rounded card.
+
+Use a thoughtful combination of:
+
+• Open layouts
+• Grouped content
+• Flat sections
+• Premium surfaces
+• Subtle dividers
+• Meaningful visual hierarchy
+
+Make the layout visually rich without becoming cluttered.
+
+==================================================
+17. SMOOTH PREMIUM MICRO-INTERACTIONS
+==================================================
+
+Create professional, subtle, purposeful motion.
+
+Implement:
+
+• Material ripple feedback
+• Smooth card interaction feedback
+• Animated progress changes when real data updates
+• Smooth bottom navigation transitions
+• Notification badge transitions
+• Native pull-to-refresh
+• Refined button state transitions
+• Smooth loading-to-content transitions
+• Subtle achievement feedback
+
+Recommended timing:
+
+Tap feedback:           100–150 ms
+Card transitions:       150–220 ms
+Navigation transitions: 180–250 ms
+Progress changes:       400–650 ms
+Achievement feedback:   500–800 ms
+
+Do not animate the same progress repeatedly every time
+the dashboard rebuilds.
+
+Do not create constant moving decorations.
+
+Avoid bouncing cards, spinning belts, excessive
+confetti, distracting animations, or fake loading delays.
+
+Respect system reduced-motion preferences.
+
+Ensure smooth performance on affordable Android phones.
+
+==================================================
+18. LOADING, EMPTY AND ERROR STATES
+==================================================
+
+Create a polished experience for every data state.
+
+INITIAL LOADING:
+
+Use lightweight skeleton placeholders that match the
+actual dashboard component dimensions.
+
+Suggested placeholders:
+
+• Profile avatar
+• Student name
+• Belt card
+• Payment summary
+• Training overview
+• Quick actions
+
+Avoid a full-page blocking spinner when partial content
+can be shown.
+
+REFRESHING:
+
+Preserve existing content during refresh.
+
+Display a native refresh indicator.
+
+Do not flash the entire dashboard or reset scroll position.
+
+PARTIAL LOADING:
+
+Allow sections to load independently when the existing
+architecture supports it.
+
+Do not block the entire screen because a secondary
+section is loading.
+
+NETWORK ERROR:
+
+Display a compact connection message.
+
+Example:
+
+"You're offline. Showing your last updated information."
+
+Only show this message when cached information actually
+exists.
+
+Include the last updated time when available.
+
+Allow retry.
+
+PAYMENT ERROR:
+
+Display:
+
+"Payment information is temporarily unavailable."
+
+Do not display a false unpaid status.
+
+BELT DATA ERROR:
+
+Display a neutral fallback.
+
+Do not display an incorrect belt rank.
+
+NO NOTIFICATIONS:
+
+Hide the notification count.
+
+NO ACHIEVEMENTS:
+
+Do not show fake achievements.
+
+NO TRAINING DATA:
+
+Provide a helpful, compact empty state.
+
+Never expose internal Firebase exception messages,
+technical error codes, database paths, or stack traces
+to students.
+
+==================================================
+19. PREMIUM DARK MODE
+==================================================
+
+Create a fully designed dark theme.
+
+Do not simply invert the light mode.
+
+Dark background:       #081321
+Dark surface:          #101F33
+Elevated surface:      #172C46
+Primary text:          #F4F7FB
+Secondary text:        #B1BED1
+Subtle border:         #2A405A
+Primary gold:          #F5BC45
+Selected surface:      #293249
+
+Preserve the authentic colors of all belt illustrations.
+
+Ensure white belts remain clearly visible.
+
+Ensure black belts remain distinguishable from dark
+surfaces through appropriate contrast, lighting,
+and subtle outlines.
+
+Adapt all elements:
+
+• Header
+• Student profile
+• Belt card
+• Training overview
+• Payment summary
+• Quick actions
+• Upcoming events
+• Notifications
+• Bottom navigation
+• Skeleton loading
+• Empty states
+• Error states
+
+Use accessible semantic colors appropriate for dark mode.
+
+Respect existing system theme and user theme preferences.
+
+==================================================
+20. ETHIOPIAN LOCALIZATION
+==================================================
+
+The application is designed for an Ethiopian
+Taekwondo academy.
+
+Preserve and improve local usability.
+
+Support the existing localized experience, including:
+
+• English
+• Amharic
+• Afaan Oromoo where implemented
+• Ethiopian calendar
+• Ethiopian month names
+• Ethiopian dates
+• ETB currency formatting
+• Existing local time preferences
+• Existing language settings
+
+Do not replace Ethiopian dates with Gregorian dates
+without the user's preference.
+
+Do not modify the existing Ethiopian calendar business
+logic unnecessarily.
+
+Ensure long translated labels fit naturally.
+
+Support Ethiopic typography and correct line heights.
+
+Avoid clipping Amharic characters.
+
+Test the dashboard with real localized text.
+
+Do not hardcode all UI strings in English.
+
+==================================================
+21. ACCESSIBILITY AND USABILITY
+==================================================
+
+Follow Android accessibility guidance and WCAG 2.2 AA
+principles where applicable.
+
+Implement:
+
+• Minimum 48 dp interactive touch targets
+• Accessible text contrast
+• Meaningful TalkBack labels
+• Logical reading order
+• Accessible progress descriptions
+• Screen reader support for payment status
+• Accessible notification counts
+• Text alternatives for belt illustrations
+• Proper button semantics
+• Accessible focus states
+• Support for large fonts
+• Support for display scaling
+• Support for reduced motion
+
+The belt card should provide a meaningful accessibility
+description such as:
+
+"White Belt. Rank 1 of 12. Next belt, Yellow Belt.
+Open belt journey."
+
+Do not make screen readers announce the same information
+multiple times.
+
+Test font scaling at:
+
+• 100%
+• 130%
+• 150%
+• 200%
+
+Do not communicate financial status using color alone.
+
+Do not communicate belt rank using color alone.
+
+Ensure that the dashboard remains usable by students
+with different levels of technology experience.
+
+==================================================
+22. PERFORMANCE AND DATA MANAGEMENT
+==================================================
+
+Optimize the dashboard for real Android devices and
+unreliable mobile internet connections.
+
+Requirements:
+
+• Avoid unnecessary Firebase reads.
+• Do not create duplicate data listeners.
+• Do not refetch all dashboard information on every
+  widget rebuild or recomposition.
+• Reuse existing repositories and services.
+• Preserve existing caching policies.
+• Cancel unused listeners where appropriate.
+• Avoid unnecessary image decoding.
+• Optimize existing belt asset rendering.
+• Avoid expensive repeated gradient calculations.
+• Avoid excessive blur effects.
+• Prevent unnecessary full-screen rebuilds.
+• Preserve current scroll position.
+• Support efficient pull-to-refresh.
+
+Use cached student data only according to existing
+security and privacy policies.
+
+Ensure data from one authenticated account is never
+displayed to another account.
+
+Avoid logging student personal information, payment
+details, credentials, or sensitive data.
+
+Do not expose student financial information outside
+the authorized interface.
+
+Do not introduce unnecessary dependencies.
+
+The visual improvements must not make the application
+slower or less reliable.
+
+==================================================
+23. PRESERVE ALL EXISTING FUNCTIONALITY
+==================================================
+
+IMPORTANT:
+
+This task is primarily a UI/UX redesign.
+
+Before implementing changes, inspect the project and
+identify the existing:
+
+• Technology stack
+• Authentication system
+• Student model
+• Belt rank model
+• Belt illustration assets
+• Payment model
+• Attendance model
+• Notification model
+• Examination model
+• Ethiopian calendar utilities
+• State management
+• Theme system
+• Localization system
+• Navigation routes
+• Firebase services
+• Existing reusable components
+
+Preserve all existing working functionality.
+
+Do not change:
+
+• Firebase configuration
+• Authentication rules
+• Firestore security rules
+• Database schemas
+• Backend API contracts
+• Student account data
+• Payment calculations
+• Payment status logic
+• Rank calculation logic
+• Attendance calculations
+• Existing permissions
+• User roles
+• Navigation destinations
+• Existing exam results
+• Existing belt progression criteria
+
+Do not delete working original belt assets.
+
+Do not introduce fake or hardcoded student information.
+
+Do not build placeholder buttons that do not work.
+
+Do not create fake progress percentages.
+
+Do not replace functional backend integration with
+mock data.
+
+New dashboard sections must use existing available
+data or be explicitly identified as future features
+requiring approved backend work.
+
+Do not rewrite unrelated screens.
+
+Preserve the distinction between student, parent,
+instructor, coach, administrator and other existing
+user experiences.
+
+This task specifically targets the student dashboard.
+
+==================================================
+24. IMPLEMENTATION ARCHITECTURE
+==================================================
+
+Use the application's existing technology stack.
+
+If the application uses Flutter:
+
+• Use Material 3.
+• Preserve the existing state management approach.
+• Use responsive LayoutBuilder constraints.
+• Use CustomScrollView and appropriate slivers where
+  useful.
+• Use RepaintBoundary where profiling justifies it.
+• Use native RefreshIndicator behavior.
+• Use optimized reusable widgets.
+• Preserve existing navigation.
+• Use ThemeData and ThemeExtension where suitable.
+• Support safe areas and media insets.
+• Avoid unnecessary nested scroll views.
+• Avoid RenderFlex overflow.
+• Use appropriate image caching.
+• Use const constructors where suitable.
+• Avoid rebuilding the entire dashboard when one
+  small section changes.
+
+Suggested reusable Flutter components:
+
+StudentHomeScreen
+StudentProfileHeader
+StudentAvatar
+NotificationButton
+BeltAchievementCard
+BeltIllustration
+BeltJourneyIndicator
+TrainingOverviewSection
+TrainingMetricItem
+MonthlyFeeCard
+PaymentStatusBadge
+QuickActionsSection
+QuickActionItem
+UpcomingEventCard
+DashboardSectionHeader
+ContextualNoticeCard
+DashboardSkeleton
+DashboardErrorState
+StudentBottomNavigation
+
+If the application uses Kotlin and Jetpack Compose:
+
+• Use Material 3 Compose.
+• Preserve existing ViewModels.
+• Use LazyColumn where appropriate.
+• Use responsive constraints.
+• Handle WindowInsets correctly.
+• Use stable component state.
+• Use lifecycle-aware data collection.
+• Avoid unnecessary recomposition.
+• Use native pull-to-refresh support.
+• Use Material navigation components.
+
+If the application uses React Native:
+
+• Preserve existing architecture.
+• Use safe area handling.
+• Use efficient scrollable lists.
+• Use accessible touchable components.
+• Use responsive layouts.
+• Maintain existing state management.
+
+Do not migrate frameworks.
+
+Keep components reusable and maintainable.
+
+Separate UI presentation from business logic.
+
+==================================================
+25. REQUIRED SCREEN STATES
+==================================================
+
+Design and verify the following scenarios:
+
+01. Normal student dashboard
+02. Premium light theme
+03. Premium dark theme
+04. New student with White Belt
+05. Intermediate belt student
+06. Black Belt student
+07. Student at the highest available rank
+08. Student without an assigned belt
+09. Monthly payment paid
+10. Monthly payment pending
+11. Monthly payment overdue
+12. Monthly payment partially paid
+13. Payment data unavailable
+14. No notification state
+15. Unread notifications
+16. Upcoming examination
+17. Upcoming training
+18. No upcoming events
+19. Empty training statistics
+20. Initial data loading
+21. Partial data loading
+22. Pull-to-refresh
+23. Offline with cached data
+24. Offline without cached data
+25. Long student name
+26. Amharic interface
+27. Compact Android screen
+28. Large Android screen
+29. Large accessibility fonts
+30. Navigation using gesture controls
+31. Navigation using three-button controls
+32. New achievement or belt promotion
+
+All states must maintain premium visual quality and
+functional correctness.
+
+==================================================
+26. STRICT DESIGN RESTRICTIONS
+==================================================
+
+Do not produce:
+
+• A generic school management dashboard
+• A web dashboard compressed into a mobile screen
+• A copied sports application
+• An iOS-style application
+• An overly colorful gaming interface
+• Excessive visual effects
+• Giant achievement banners
+• Large empty cards
+• Multiple unnecessary graphs
+• Redundant student rank information
+• Repeated financial statuses
+• A large permanent refresh icon
+• Multiple competing primary buttons
+• Unnecessary CTA buttons
+• Excessively large icons
+• Excessive rounded containers
+• Gold borders around every component
+• Glassmorphism
+• Neumorphism
+• Neon gradients
+• Heavy drop shadows
+• Constant moving backgrounds
+• Tiny labels
+• Inaccessible text
+• Horizontal layout overflow
+• Oversized promotional images
+• Fake statistics
+• Fake notifications
+• Fake student achievements
+• Non-functional shortcuts
+• Decorative elements with no purpose
+
+Do not add features simply to make the dashboard
+look busy.
+
+A premium dashboard should communicate more useful
+information with less visual noise.
+
+==================================================
+27. REQUIRED FINAL VISUAL COMPOSITION
+==================================================
+
+Use this hierarchy as the recommended starting point:
+
+1. Compact personalized student header
+
+2. Signature premium digital belt card
+
+3. Contextual important notification when necessary
+
+4. Compact training overview when data exists
+
+5. Intelligent monthly payment summary
+
+6. Quick-action shortcuts
+
+7. Upcoming training and examination events
+
+8. Additional relevant information only when available
+
+9. Persistent premium bottom navigation
+
+The primary belt achievement card must remain the
+signature visual centerpiece.
+
+The remaining content should be lighter, simpler,
+and more information-efficient.
+
+Maintain a strong visual hierarchy between important
+daily information and secondary features.
+
+Adapt the order responsibly if a time-sensitive action
+requires higher priority.
+
+==================================================
+28. REQUIRED DELIVERABLES
+==================================================
+
+Complete the work in the following stages:
+
+STAGE 1 — DESIGN AUDIT
+
+Analyze my attached screenshot.
+
+Identify the specific visual, usability, accessibility,
+and responsiveness problems.
+
+Inspect the existing source code if available.
+
+STAGE 2 — DESIGN SYSTEM
+
+Define the final:
+
+• Color palette
+• Typography
+• Spacing
+• Icon style
+• Component dimensions
+• Card surfaces
+• Progress indicator
+• Bottom navigation
+• Dark mode
+
+STAGE 3 — HIGH-FIDELITY VISUAL PREVIEW
+
+Create a polished visual preview of the proposed
+student home dashboard.
+
+If visual rendering tools are available, provide
+actual rendered previews.
+
+Show:
+
+A. Premium light mode
+B. Premium dark mode
+C. Compact Android screen
+D. Advanced belt student
+E. Pending payment state
+
+Use clearly identified sample data only for isolated
+visual design previews.
+
+STAGE 4 — IMPLEMENTATION
+
+If you have access to my existing application source
+code, implement the redesigned dashboard using the
+existing technology stack and architecture.
+
+Provide complete production-ready code.
+
+Preserve all existing functionality.
+
+Do not leave incomplete placeholders.
+
+STAGE 5 — VALIDATION
+
+Run available:
+
+• Build checks
+• Static analysis
+• Lint checks
+• Widget or component tests
+• UI layout tests
+• Navigation tests
+• Responsive layout tests
+• Accessibility checks
+• Dark mode checks
+• Data binding checks
+
+Verify that all existing dashboard features still work.
+
+Report which tests actually passed.
+
+Clearly identify anything that requires manual testing
+or additional backend support.
+
+==================================================
+29. FINAL QUALITY STANDARD
+==================================================
+
+Before finishing, review the dashboard as if you are
+the lead product designer responsible for launching
+an international sports technology application.
+
+Ask yourself:
+
+• Does this instantly look premium?
+• Does the student feel personally welcomed?
+• Is the academy identity recognizable?
+• Is the student's belt visually impressive?
+• Is the next belt clearly understandable?
+• Is progress meaningful and accurate?
+• Is the payment status immediately understandable?
+• Are the quick actions easy to access?
+• Can a student understand the dashboard in seconds?
+• Is the design visually balanced?
+• Does it work on affordable Android phones?
+• Can a student comfortably use it with one hand?
+• Is the design accessible?
+• Does it support Ethiopian localization?
+• Is it consistent with the premium login screen?
+• Is unnecessary scrolling minimized?
+• Is all information accurate?
+• Does every element have a genuine purpose?
+• Is the existing application functionality preserved?
+
+If any answer is no, improve the design before finishing.
+
+Do not settle for a standard school dashboard.
+
+Create an exceptional, intelligent, premium mobile
+experience that students will enjoy using every day.
+
+The application should embody:
+
+"Your Journey. Your Discipline. Your Achievement."
+
+BIRUK TAEKWONDO ACADEMY
+
+Discipline • Honor • Excellence

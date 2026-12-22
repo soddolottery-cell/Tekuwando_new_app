@@ -331,8 +331,8 @@ fun StudentAnnouncementsScreen(
                                                 Text(
                                                     text = "NEW • ${AnnouncementTimeUtils.formatRemainingBannerTime(remainingSec)}",
                                                     style = MaterialTheme.typography.labelSmall.copy(
-                                                        fontFamily = JetBrainsMonoFontFamily,
-                                                        fontWeight = FontWeight.Bold
+                                                        fontWeight = FontWeight.Bold,
+                                                        fontFeatureSettings = "tnum"
                                                     ),
                                                     color = GoldBright,
                                                     modifier = Modifier
@@ -356,12 +356,12 @@ fun StudentAnnouncementsScreen(
 
                                     val meta = listOfNotNull(
                                         ann.author.takeIf { it.isNotBlank() }?.let { "Posted by $it" },
-                                        AnnouncementTimeUtils.formatDisplayTimestamp(ann.publishedAt).takeIf { it.isNotBlank() }
+                                        AnnouncementTimeUtils.formatReadableDateTime(ann.publishedAt).takeIf { it.isNotBlank() }
                                     ).joinToString(" • ")
                                     if (meta.isNotBlank()) {
                                         Text(
                                             text = meta,
-                                            style = MaterialTheme.typography.labelSmall.copy(fontFamily = JetBrainsMonoFontFamily),
+                                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
                                             color = colors.textSecondary
                                         )
                                     }

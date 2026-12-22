@@ -1090,6 +1090,7 @@ fun TaekwondoBeltAchievementCard(
     lastPromotionDate: String = "",
     completedExamsCount: Int? = null,
     showViewJourneyAction: Boolean = true,
+    compactHomeLayout: Boolean = false,
     onViewJourney: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -1147,17 +1148,15 @@ fun TaekwondoBeltAchievementCard(
         formatAchievementDate(lastPromotionDate)
     }
 
-    val shape = RoundedCornerShape(22.dp)
-    val clickableModifier = if (onViewJourney != null && !showViewJourneyAction) {
+    val shape = RoundedCornerShape(if (compactHomeLayout) 24.dp else 22.dp)
+    val clickableModifier = if (onViewJourney != null) {
         modifier
             .fillMaxWidth()
             .clip(shape)
-            .clickable(onClick = onViewJourney)
-    } else if (onViewJourney != null) {
-        modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .clickable(onClick = onViewJourney)
+            .clickable(
+                onClickLabel = "View belt journey",
+                onClick = onViewJourney
+            )
     } else {
         modifier.fillMaxWidth()
     }
@@ -1166,7 +1165,7 @@ fun TaekwondoBeltAchievementCard(
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.30f)),
+        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = if (compactHomeLayout) 0.28f else 0.30f)),
         modifier = clickableModifier
     ) {
         Box(
@@ -1180,35 +1179,33 @@ fun TaekwondoBeltAchievementCard(
                     )
                 )
         ) {
-            // Subtle Taekwondo athlete watermark + feathered glow + subtle celebration shimmer sweep
+            // Subtle ambient glow + celebration pulse + metallic shimmer sweep
             Canvas(modifier = Modifier.matchParentSize()) {
-                // Soft ambient feathered sheen in upper center behind the belt illustration
+                val glowCenterY = if (compactHomeLayout) size.height * 0.44f else size.height * 0.38f
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            GoldPrimary.copy(alpha = 0.11f),
+                            GoldPrimary.copy(alpha = if (compactHomeLayout) 0.12f else 0.11f),
                             Color.Transparent
                         ),
-                        center = Offset(size.width * 0.5f, size.height * 0.38f),
-                        radius = size.width * 0.58f
+                        center = Offset(size.width * 0.5f, glowCenterY),
+                        radius = size.width * 0.56f
                     ),
-                    radius = size.width * 0.58f,
-                    center = Offset(size.width * 0.5f, size.height * 0.38f)
+                    radius = size.width * 0.56f,
+                    center = Offset(size.width * 0.5f, glowCenterY)
                 )
 
-                // Expanding subtle celebration ring on belt promotion
                 val pulse = ringPulse.value
                 if (pulse in 0.01f..0.99f) {
                     val alpha = (1f - pulse) * 0.35f
                     drawCircle(
                         color = GoldBright.copy(alpha = alpha),
                         radius = size.minDimension * (0.28f + pulse * 0.55f),
-                        center = Offset(size.width * 0.5f, size.height * 0.38f),
+                        center = Offset(size.width * 0.5f, glowCenterY),
                         style = Stroke(width = 3.dp.toPx())
                     )
                 }
 
-                // Subtle diagonal metallic sheen sweep across the card
                 val s = shimmerProgress.value
                 if (s in -0.35f..1.45f) {
                     val sx = size.width * s
@@ -1230,211 +1227,410 @@ fun TaekwondoBeltAchievementCard(
 
             // Ultra-low-opacity Taekwondo kicking athlete vector watermark
             TaekwondoKickerWatermark(
-                color = PureWhite.copy(alpha = 0.055f),
+                color = PureWhite.copy(alpha = 0.05f),
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .size(width = 165.dp, height = 160.dp)
-                    .padding(end = 4.dp)
+                    .size(
+                        width = if (compactHomeLayout) 142.dp else 165.dp,
+                        height = if (compactHomeLayout) 136.dp else 160.dp
+                    )
+                    .padding(end = 2.dp)
             )
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Header row: eyebrow + crisp rank badge
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(GoldPrimary)
-                        )
-                        Text(
-                            text = "BELT ACHIEVEMENT",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = 1.1.sp
-                            ),
-                            color = GoldBright
-                        )
-                    }
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = PureWhite.copy(alpha = 0.09f),
-                        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.40f))
-                    ) {
-                        Text(
-                            text = "RANK $safeRank / $safeTotal",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            color = GoldBright,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                        )
-                    }
-                }
+            if (compactHomeLayout) {
+                val pct = (animatedProgress * 100f).toInt().coerceIn(0, 100)
+                val nextLabel = if (!nextBelt.isNullOrBlank()) "Next: $nextBelt" else "Highest academy rank"
 
-                // Flagship realistic vector Taekwondo belt showcase stage
-                Box(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp),
-                    contentAlignment = Alignment.Center
+                        .padding(
+                            start = 18.dp,
+                            end = 18.dp,
+                            top = 15.dp,
+                            bottom = if (showViewJourneyAction && onViewJourney != null) 4.dp else 15.dp
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    RealisticTaekwondoBeltIllustration(
-                        belt = currentBelt,
-                        modifier = Modifier
-                            .fillMaxWidth(0.94f)
-                            .graphicsLayer {
-                                scaleX = beltScale.value
-                                scaleY = beltScale.value
-                            }
-                    )
-                }
-
-                // Current belt title + optional promotion date + percentage ring readout
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    // Eyebrow + single rank indicator
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = palette.rankLabel,
-                            style = MaterialTheme.typography.headlineSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.2).sp
-                            ),
-                            color = PureWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        val nextLabel = if (!nextBelt.isNullOrBlank()) {
-                            "Next: $nextBelt"
-                        } else {
-                            "Highest academy rank"
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(GoldPrimary)
+                            )
+                            Text(
+                                text = "My belt",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.SemiBold,
+                                    letterSpacing = 0.2.sp
+                                ),
+                                color = GoldBright
+                            )
                         }
                         Text(
-                            text = nextLabel,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = PureWhite.copy(alpha = 0.78f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            text = "Rank $safeRank / $safeTotal",
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.SemiBold,
+                                fontFeatureSettings = "tnum"
+                            ),
+                            color = PureWhite.copy(alpha = 0.80f)
                         )
                     }
 
-                    Spacer(Modifier.width(12.dp))
+                    // Centered current belt name (shown once)
+                    Text(
+                        text = palette.rankLabel,
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            letterSpacing = (-0.3).sp
+                        ),
+                        color = PureWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.align(Alignment.CenterHorizontally)
+                    )
 
-                    // Crisp animated circular percentage gauge (subtle companion metric — never replacing the belt!)
+                    // Centered realistic Taekwondo belt illustration
                     Box(
-                        modifier = Modifier.size(54.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val strokeW = 4.5.dp.toPx()
-                            drawArc(
-                                color = PureWhite.copy(alpha = 0.14f),
-                                startAngle = 0f,
-                                sweepAngle = 360f,
-                                useCenter = false,
-                                style = Stroke(width = strokeW, cap = StrokeCap.Round)
-                            )
-                            drawArc(
-                                brush = Brush.sweepGradient(
-                                    colors = listOf(GoldPrimary, GoldBright, GoldPrimary)
-                                ),
-                                startAngle = -90f,
-                                sweepAngle = 360f * animatedProgress,
-                                useCenter = false,
-                                style = Stroke(width = strokeW, cap = StrokeCap.Round)
-                            )
-                        }
+                        RealisticTaekwondoBeltIllustration(
+                            belt = currentBelt,
+                            modifier = Modifier
+                                .fillMaxWidth(0.72f)
+                                .graphicsLayer {
+                                    scaleX = beltScale.value
+                                    scaleY = beltScale.value
+                                }
+                        )
+                    }
+
+                    Spacer(Modifier.height(2.dp))
+
+                    // Overall belt journey label + percentage
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            text = "${(animatedProgress * 100).toInt()}%",
+                            text = "Belt journey",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                            color = PureWhite.copy(alpha = 0.72f)
+                        )
+                        Text(
+                            text = "$pct%",
                             style = MaterialTheme.typography.labelMedium.copy(
-                                fontFamily = JetBrainsMonoFontFamily,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum"
                             ),
                             color = GoldBright
                         )
                     }
-                }
 
-                // Real available completed requirements metadata pills
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AchievementMetricChip(
-                        icon = Icons.Default.EmojiEvents,
-                        text = "$safeRank of $safeTotal ranks",
-                        tint = GoldBright
+                    // Integrated horizontal segmented rank progress track
+                    BeltSegmentedRankTrack(
+                        currentRank = safeRank,
+                        totalRanks = safeTotal
                     )
-                    if (completedExamsCount != null && completedExamsCount > 0) {
-                        AchievementMetricChip(
-                            icon = Icons.Default.School,
-                            text = "$completedExamsCount exam${if (completedExamsCount == 1) "" else "s"} passed",
-                            tint = PureWhite.copy(alpha = 0.9f)
+
+                    // Footer: next belt goal + compact View journey link (48.dp touch target)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = nextLabel,
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                            color = PureWhite.copy(alpha = 0.78f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 8.dp)
                         )
-                    } else if (formattedPromotionDate.isNotBlank()) {
-                        AchievementMetricChip(
-                            icon = Icons.Default.CheckCircle,
-                            text = "Promoted $formattedPromotionDate",
-                            tint = PureWhite.copy(alpha = 0.9f)
-                        )
+
+                        if (showViewJourneyAction && onViewJourney != null) {
+                            Row(
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable(onClick = onViewJourney)
+                                    .padding(horizontal = 4.dp)
+                                    .testTag("view_belt_journey_button"),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = "View journey",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = GoldBright
+                                )
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    tint = GoldBright,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                            }
+                        }
                     }
                 }
-
-                // Optional primary CTA to open full Belt Journey timeline
-                if (showViewJourneyAction && onViewJourney != null) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = GoldPrimary,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .clickable(onClick = onViewJourney)
-                            .testTag("view_belt_journey_button")
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    // Header row: eyebrow + crisp rank badge
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(GoldPrimary)
+                            )
+                            Text(
+                                text = "BELT ACHIEVEMENT",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 1.1.sp
+                                ),
+                                color = GoldBright
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = PureWhite.copy(alpha = 0.09f),
+                            border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.40f))
                         ) {
                             Text(
-                                text = "View Belt Journey",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                color = NavyDeep
+                                text = "RANK $safeRank / $safeTotal",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = GoldBright,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
-                            Spacer(Modifier.width(6.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = null,
-                                tint = NavyDeep,
-                                modifier = Modifier.size(17.dp)
+                        }
+                    }
+
+                    // Flagship realistic vector Taekwondo belt showcase stage
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        RealisticTaekwondoBeltIllustration(
+                            belt = currentBelt,
+                            modifier = Modifier
+                                .fillMaxWidth(0.94f)
+                                .graphicsLayer {
+                                    scaleX = beltScale.value
+                                    scaleY = beltScale.value
+                                }
+                        )
+                    }
+
+                    // Current belt title + next belt + percentage ring readout
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = palette.rankLabel,
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = (-0.2).sp
+                                ),
+                                color = PureWhite,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
+                            val nextLabel = if (!nextBelt.isNullOrBlank()) {
+                                "Next: $nextBelt"
+                            } else {
+                                "Highest academy rank"
+                            }
+                            Text(
+                                text = nextLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = PureWhite.copy(alpha = 0.78f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Spacer(Modifier.width(12.dp))
+
+                        Box(
+                            modifier = Modifier.size(54.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val strokeW = 4.5.dp.toPx()
+                                drawArc(
+                                    color = PureWhite.copy(alpha = 0.14f),
+                                    startAngle = 0f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                                )
+                                drawArc(
+                                    brush = Brush.sweepGradient(
+                                        colors = listOf(GoldPrimary, GoldBright, GoldPrimary)
+                                    ),
+                                    startAngle = -90f,
+                                    sweepAngle = 360f * animatedProgress,
+                                    useCenter = false,
+                                    style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                                )
+                            }
+                            Text(
+                                text = "${(animatedProgress * 100).toInt()}%",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                color = GoldBright
+                            )
+                        }
+                    }
+
+                    // Integrated segmented track for visual consistency with Home
+                    BeltSegmentedRankTrack(
+                        currentRank = safeRank,
+                        totalRanks = safeTotal
+                    )
+
+                    // Real available completed requirements metadata pills
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AchievementMetricChip(
+                            icon = Icons.Default.EmojiEvents,
+                            text = "$safeRank of $safeTotal ranks",
+                            tint = GoldBright
+                        )
+                        if (completedExamsCount != null && completedExamsCount > 0) {
+                            AchievementMetricChip(
+                                icon = Icons.Default.School,
+                                text = "$completedExamsCount exam${if (completedExamsCount == 1) "" else "s"} passed",
+                                tint = PureWhite.copy(alpha = 0.9f)
+                            )
+                        } else if (formattedPromotionDate.isNotBlank()) {
+                            AchievementMetricChip(
+                                icon = Icons.Default.CheckCircle,
+                                text = "Promoted $formattedPromotionDate",
+                                tint = PureWhite.copy(alpha = 0.9f)
+                            )
+                        }
+                    }
+
+                    // Optional primary CTA to open full Belt Journey timeline
+                    if (showViewJourneyAction && onViewJourney != null) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = GoldPrimary,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(onClick = onViewJourney)
+                                .testTag("view_belt_journey_button")
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "View Belt Journey",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = NavyDeep
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = null,
+                                    tint = NavyDeep,
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BeltSegmentedRankTrack(
+    currentRank: Int,
+    totalRanks: Int,
+    modifier: Modifier = Modifier
+) {
+    val safeTotal = totalRanks.coerceIn(1, 20)
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        for (i in 1..safeTotal) {
+            val isAchieved = i < currentRank
+            val isCurrent = i == currentRank
+            val targetColor = when {
+                isCurrent -> GoldBright
+                isAchieved -> GoldPrimary.copy(alpha = 0.90f)
+                else -> PureWhite.copy(alpha = 0.16f)
+            }
+            val barColor by androidx.compose.animation.animateColorAsState(
+                targetValue = targetColor,
+                animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+                label = "belt_segment_$i"
+            )
+            Box(
+                modifier = Modifier
+                    .weight(if (isCurrent) 1.35f else 1f)
+                    .height(if (isCurrent) 7.dp else 5.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(barColor)
+            )
         }
     }
 }

@@ -108,6 +108,18 @@ class MainActivity : ComponentActivity() {
             val scope = rememberCoroutineScope()
 
             BirukTaekwondoTheme(language = language, darkTheme = isDark) {
+                androidx.compose.runtime.SideEffect {
+                    val transparent = android.graphics.Color.TRANSPARENT
+                    val barStyle = if (isDark) {
+                        SystemBarStyle.dark(transparent)
+                    } else {
+                        SystemBarStyle.light(transparent, transparent)
+                    }
+                    enableEdgeToEdge(
+                        statusBarStyle = barStyle,
+                        navigationBarStyle = barStyle
+                    )
+                }
                 val authState by appContainer.sessionManager.authState.collectAsStateWithLifecycle()
 
                 AnimatedContent(

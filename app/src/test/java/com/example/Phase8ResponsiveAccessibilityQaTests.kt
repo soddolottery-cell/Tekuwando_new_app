@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.example.core.auth.NotificationPreferences
@@ -236,6 +237,14 @@ class Phase8ResponsiveAccessibilityQaTests {
             .assertIsDisplayed()
             .assertWidthIsAtLeast(48.dp)
             .assertHeightIsAtLeast(48.dp)
+        composeTestRule.onNodeWithTag("student_dashboard_list")
+            .performScrollToNode(androidx.compose.ui.test.hasTestTag("student_tile_more"))
+        composeTestRule.onNodeWithTag("student_tile_more")
+            .assertIsDisplayed()
+            .assertWidthIsAtLeast(48.dp)
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("student_dashboard_refresh")
             .assertIsDisplayed()
             .assertWidthIsAtLeast(48.dp)

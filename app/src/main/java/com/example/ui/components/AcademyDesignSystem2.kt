@@ -57,7 +57,6 @@ import androidx.compose.ui.unit.dp
 import com.example.ui.theme.AcademyTheme
 import com.example.ui.theme.GoldBright
 import com.example.ui.theme.GoldPrimary
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.example.ui.theme.NavyDeep
 import com.example.ui.theme.NavyElevated
 import com.example.ui.theme.NavySurface
@@ -334,8 +333,8 @@ fun AcademyMetricTile(
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum"
                 ),
                 color = colors.textPrimary,
                 maxLines = 1,
@@ -477,8 +476,8 @@ fun AcademyProgressBar(
             Text(
                 text = valueLabel ?: "${(animatedProgress * 100).toInt()}%",
                 style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = JetBrainsMonoFontFamily,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    fontFeatureSettings = "tnum"
                 ),
                 color = valueColor ?: colors.brandHeading,
                 maxLines = 1

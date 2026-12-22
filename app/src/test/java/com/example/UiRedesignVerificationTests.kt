@@ -120,8 +120,9 @@ class UiRedesignVerificationTests {
         composeTestRule.onNodeWithText("Paid").assertIsDisplayed()
         composeTestRule.onNodeWithTag("student_dashboard_list").performScrollToNode(hasTestTag("student_tile_exams"))
         composeTestRule.onNodeWithTag("student_tile_exams").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("student_dashboard_list").performScrollToNode(hasTestTag("student_tile_notifications"))
-        composeTestRule.onNodeWithTag("student_tile_notifications").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("student_dashboard_list").performScrollToNode(hasTestTag("student_tile_schedule"))
+        composeTestRule.onNodeWithTag("student_tile_schedule").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("student_tile_notifications").assertDoesNotExist()
         composeTestRule.onNodeWithTag("student_tile_payment_history").assertDoesNotExist()
     }
 
