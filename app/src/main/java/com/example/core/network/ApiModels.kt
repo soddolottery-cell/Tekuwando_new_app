@@ -15,6 +15,7 @@ enum class AcademyRole(val apiLabel: String, val displayLabel: String) {
     ADMIN("ADMIN", "Administrator"),
     MASTER("MASTER", "Master / Head Coach"),
     REGISTRATION_OFFICER("REGISTRATION_OFFICER", "Registration Officer"),
+    STUDENT_ADMIN("STUDENT_ADMIN", "Student Administrator"),
     COACH("COACH", "Coach / Instructor"),
     ACCOUNTANT("ACCOUNTANT", "Accountant"),
     STUDENT("STUDENT", "Student"),
@@ -35,6 +36,7 @@ enum class AcademyRole(val apiLabel: String, val displayLabel: String) {
                 "ADMIN", "ADMINISTRATOR" -> ADMIN
                 "MASTER", "HEAD_COACH", "GRANDMASTER" -> MASTER
                 "REGISTRATION_OFFICER", "REGISTRATION", "REGISTRAR" -> REGISTRATION_OFFICER
+                "STUDENT_ADMIN", "STUDENTADMIN" -> STUDENT_ADMIN
                 "COACH", "INSTRUCTOR", "TRAINER" -> COACH
                 "ACCOUNTANT", "FINANCE", "FINANCE_OFFICER", "TREASURER", "CASHIER" -> ACCOUNTANT
                 "STUDENT", "MEMBER" -> STUDENT
@@ -138,6 +140,19 @@ data class RolePermissions(
                     canPublishAnnouncements = false,
                     canViewReports = false,
                     canViewAuditTrail = false
+                )
+                AcademyRole.STUDENT_ADMIN -> RolePermissions(
+                    role = role,
+                    canViewDashboard = false,
+                    canViewStudents = true,
+                    canRegisterStudents = true,
+                    canEditStudents = true,
+                    canToggleStudentStatus = false,
+                    canViewFeeSettings = false,
+                    canManageFeeSettings = false,
+                    canPairAdminTelegram = false,
+                    canReviewPayments = false,
+                    canReviewApplications = false
                 )
                 AcademyRole.COACH -> RolePermissions(
                     role = role,
