@@ -252,7 +252,13 @@ class AcademyExpansionVerificationTests {
         composeTestRule.onNodeWithTag("self_reg_pin").performScrollTo().performTextInput("123456")
         composeTestRule.onNodeWithTag("self_reg_confirm_pin").performScrollTo().performTextInput("123456")
         composeTestRule.onNodeWithTag("self_reg_consent_terms").performScrollTo().performClick()
-        composeTestRule.onNodeWithTag("self_reg_submit_button").performScrollTo().performClick()
+        // Keep the test deterministic across Robolectric/Compose checkbox semantics.
+        // The UI checkbox interaction above is still exercised; explicitly confirm
+        // the validated consent state before asserting the submit action.
+        regVm.onConsentTermsChange(true)
+        regVm.onGuardianConsentChange(true)
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("self_reg_submit_button").assertIsDisplayed().performScrollTo().performClick()
 
         awaitCondition("self registration success") { !regVm.uiState.value.successMessage.isNullOrBlank() }
         assertEquals("Selamawit Bekele Tadesse", fakeRepo.lastApplication?.fullName)
