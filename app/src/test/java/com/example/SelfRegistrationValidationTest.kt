@@ -139,12 +139,12 @@ class SelfRegistrationValidationTest {
             password = "482691"
         )
 
-        val payload = org.json.JSONObject(
-            AcademyOpsJsonParsers.buildStudentSelfRegistrationJson(request)
-        )
-        assertEquals("482691", payload.getString("password"))
-        assertEquals("+251911000000", payload.getString("phone"))
-        assertEquals("Test Applicant", payload.getString("fullName"))
+        val payload = AcademyOpsJsonParsers.buildStudentSelfRegistrationJson(request)
+        // Inspect the serialized JSON as text: Android's org.json implementation is
+        // not available in the local JVM test runtime.
+        assertTrue(payload.contains("\"password\":\"482691\""))
+        assertTrue(payload.contains("\"phone\":\"+251911000000\""))
+        assertTrue(payload.contains("\"fullName\":\"Test Applicant\""))
     }
 
     @Test
