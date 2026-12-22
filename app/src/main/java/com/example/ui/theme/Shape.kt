@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
  * - 16.dp–20.dp for tonal surfaces and cards
  * - Full-round exclusively for avatars, pills, and progress indicators
  */
-private val BirukShapeTokens = Shapes(
+val BirukShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(16.dp),
