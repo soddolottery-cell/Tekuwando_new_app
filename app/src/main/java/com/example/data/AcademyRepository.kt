@@ -620,6 +620,8 @@ class BirukAcademyRepository(
         )
         val monthName = PortalJsonParsers.ethiopianMonthName(request.ethiopianMonth)
         val fields = mutableMapOf<String, RequestBody>(
+            "paymentAttemptId" to request.paymentAttemptId.trim().toRequestBody(textMediaType),
+            "attemptId" to request.paymentAttemptId.trim().toRequestBody(textMediaType),
             "bankReference" to request.bankReference.trim().toRequestBody(textMediaType),
             "referenceNumber" to request.bankReference.trim().toRequestBody(textMediaType),
             "ethiopianMonth" to request.ethiopianMonth.toString().toRequestBody(textMediaType),
