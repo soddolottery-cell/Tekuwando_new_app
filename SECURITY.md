@@ -24,7 +24,10 @@ The production Worker accesses Firestore through its server credentials / Firest
 - Payment rejection notes are currently optional, and payment decision records do not show a corresponding audit-log write in the inspected decision function.
 - Belt promotion requires master-coach approval and validates the next belt in the server's belt sequence.
 - No student DELETE route was found in the inspected production Worker dispatcher; deletion should remain unavailable until a separately authorized, audited, soft-delete implementation is added.
-- Worker JSON responses currently use `Access-Control-Allow-Origin: *`. Authenticated routes still require bearer tokens, but production CORS should be narrowed to approved portal/app origins.
+- Worker JSON responses currently use `Access-Control-Allow-Origin: *`. Student list and profile routes call `requireAuthorized`, so they are not public anonymous endpoints; CORS should still be narrowed to approved portal/app origins.
+- Server-side student validation currently checks name length, phone length, DOB string format, and gender enum. It does not fully validate calendar dates/future DOB, enforce the Ethiopian `09XXXXXXXX` phone format, or apply explicit length limits to every optional field.
+- The Worker currently allows `COACH`, `REGISTRATION_OFFICER`, and `STUDENT_ADMIN`, but the portal role model requested here is not implemented end-to-end. The production Worker does not accept a native `STAFF` or `VIEWER` role.
+- The manual-payment endpoint explicitly returns 403 unless the caller is `ADMIN`; the portal therefore hides Add Payment for Staff rather than pretending the requested permission works.
 
 ## Required backend work before enabling Staff / Viewer
 
