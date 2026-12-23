@@ -84,3 +84,5 @@ The deployed Cloudflare Worker source was inspected through the Cloudflare accou
 
 ## Hosting
 This static admin portal is hosted on Cloudflare Pages at https://biruk-taekwondo-admin.pages.dev. Production deployments track the `admin-portal-foundation` branch and this directory.
+
+Cloudflare Pages deployment watches all commits on this dedicated portal branch.
