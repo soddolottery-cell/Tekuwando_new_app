@@ -279,7 +279,7 @@ test('11. Authenticated student can fetch academy bank settings and unauthentica
   const authRes = await handleFirestorePaymentRecipientRoutes(new Request(url), studentAuth, url, executor);
   assert.equal(authRes?.status, 200);
   const body = await authRes.json();
-  assert.equal(body.bankName, 'Commercial Bank of Ethiopia');
+  assert.equal(body.bankName, 'Commercial Bank of Ethiopia (CBE)');
   assert.equal(body.bankAccountNumber, '100022659078');
   assert.equal(body.bankAccountHolder, 'Biruk World Taekwondo Academy');
   assert.equal(body.paymentConfigurationValid, true);
