@@ -199,7 +199,7 @@
       const cells = keys.map(k=>'<td>'+((k.key==="status"||k.key==="is_active")?statusPill(row[k.key]):esc(row[k.key]))+'</td>').join("");
       if (cfg.title === "Student records") {
         const studentId = row.studentId || row.student_id || row.id || row.uid;
-        return "<tr>"+cells+'<td><button class="outline-btn" data-student-profile="'+esc(studentId)+'">Full profile</button></td></tr>';
+        return "<tr>"+cells+'<td><div class="row-actions"><button class="outline-btn" data-student-profile="'+esc(studentId)+'">Full profile</button><button class="outline-btn" data-student-edit="'+esc(studentId)+'">Edit</button></div></td></tr>';
       }
       if (!reviewType) return "<tr>"+cells+"</tr>";
       const status = String(row.status || "PENDING").toUpperCase();
@@ -210,6 +210,14 @@
       const actions = pending && id ? '<td><div class="row-actions">'+detail+evidence+'<button class="outline-btn" data-review="'+reviewType+'" data-decision="approve" data-id="'+esc(id)+'">Approve</button><button class="outline-btn" data-review="'+reviewType+'" data-decision="reject" data-id="'+esc(id)+'">Reject</button></div></td>' : '<td><div class="row-actions">'+detail+evidence+'<span class="subtle">Reviewed</span></div></td>';
       return "<tr>"+cells+actions+"</tr>";
     }).join("")+'</tbody></table></div>'+(cfg.title === "Student records" && state.nextPageToken ? '<div class="table-tools"><button class="outline-btn" id="loadMoreStudents">Load more students</button><span class="subtle">'+rows.length+' loaded so far</span></div>' : (cfg.title === "Student records" ? '<div class="table-tools"><span class="subtle">'+rows.length+' records loaded · end of list</span></div>' : ""));
+    body.querySelectorAll("[data-student-edit]").forEach(button => button.addEventListener("click", async () => {
+      const id=button.dataset.studentEdit;
+      if(!id||id==="undefined"){showNotice("Student ID is missing.",true);return;}
+      button.disabled=true;
+      try{const record=pickObject(await request("/students/"+encodeURIComponent(id)));openStudentEdit(record);}
+      catch(error){showNotice("Could not load student for editing: "+error.message,true);}
+      finally{button.disabled=false;}
+    }));
     body.querySelectorAll("[data-student-profile]").forEach(button => button.addEventListener("click", async () => {
       const id = button.dataset.studentProfile;
       if (!id || id === "undefined") { showNotice("Student ID is missing for profile lookup.",true); return; }
@@ -298,6 +306,51 @@
       body.querySelectorAll("tbody tr").forEach(tr => tr.classList.toggle("hidden", !tr.textContent.toLowerCase().includes(term)));
     });
   }
+  let editingStudent = null;
+  function openStudentEdit(student) {
+    editingStudent = {...student};
+    const modal=$("studentEditDialog");
+    $("editStudentId").value=student.studentId||"";
+    $("editStudentName").value=student.name||"";
+    $("editStudentPhone").value=student.phone||"";
+    $("editEmergencyContact").value=student.emergencyContact||"";
+    $("editEmergencyPhone").value=student.emergencyPhone||"";
+    $("editStudentGender").value=String(student.gender||"").toUpperCase();
+    $("editStudentDob").value=String(student.dateOfBirth||"").slice(0,10);
+    $("editStudentStatus").value=String(student.status||"ACTIVE").toUpperCase();
+    $("editStudentNotes").value=student.notes||"";
+    $("studentEditError").textContent="";
+    modal.classList.remove("hidden");modal.setAttribute("aria-hidden","false");
+    $("editStudentName").focus();
+  }
+  function closeStudentEdit(){const modal=$("studentEditDialog");modal?.classList.add("hidden");modal?.setAttribute("aria-hidden","true");editingStudent=null;}
+  $("studentEditClose")?.addEventListener("click",closeStudentEdit);
+  $("studentEditCancel")?.addEventListener("click",closeStudentEdit);
+  $("studentEditDialog")?.addEventListener("click",event=>{if(event.target.id==="studentEditDialog")closeStudentEdit();});
+  $("studentEditForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const error=$("studentEditError"),save=$("studentEditSave");error.textContent="";
+    if(!editingStudent?.studentId){error.textContent="Student ID is missing. Reload this profile.";return;}
+    const next={name:$("editStudentName").value.trim(),phone:$("editStudentPhone").value.trim(),emergencyContact:$("editEmergencyContact").value.trim(),emergencyPhone:$("editEmergencyPhone").value.trim(),gender:$("editStudentGender").value,dateOfBirth:$("editStudentDob").value,status:$("editStudentStatus").value,notes:$("editStudentNotes").value.trim()};
+    if(next.name.length<2||next.name.length>100){error.textContent="Name must contain 2–100 characters.";return;}
+    if(!/^09\\d{8}$/.test(next.phone)){error.textContent="Enter a phone number in 09XXXXXXXX format.";return;}
+    if(next.emergencyPhone&&!/^09\\d{8}$/.test(next.emergencyPhone)){error.textContent="Emergency phone must use 09XXXXXXXX format.";return;}
+    if(!["MALE","FEMALE","OTHER"].includes(next.gender)){error.textContent="Select a valid gender.";return;}
+    if(!next.dateOfBirth||!/^\\d{4}-\\d{2}-\\d{2}$/.test(next.dateOfBirth)||new Date(next.dateOfBirth+"T00:00:00")>new Date()){error.textContent="Enter a valid date of birth.";return;}
+    if(!["ACTIVE","INACTIVE","SUSPENDED"].includes(next.status)){error.textContent="Select a valid status.";return;}
+    if(next.notes.length>500||next.emergencyContact.length>500||next.emergencyPhone.length>20){error.textContent="One or more fields exceed the allowed length.";return;}
+    const changes=Object.keys(next).filter(key=>String(editingStudent[key]??"")!==String(next[key]??""));
+    if(!changes.length){showNotice("No changes to save.");closeStudentEdit();return;}
+    const summary=changes.map(key=>key+": "+(editingStudent[key]??"—")+" → "+(next[key]||"—")).join("\\n");
+    if(!window.confirm("Save these changes for student "+editingStudent.studentId+"?\\n\\n"+summary+"\\n\\nStudent ID cannot be changed."))return;
+    save.disabled=true;save.textContent="Saving…";
+    try{
+      const result=await request("/students/"+encodeURIComponent(editingStudent.studentId),{method:"PATCH",body:JSON.stringify(next)});
+      closeStudentEdit();showNotice("Student information updated successfully.");
+      await loadPage("students");
+    }catch(err){error.textContent=err.message||"Could not save student changes.";}
+    finally{save.disabled=false;save.textContent="Save changes";}
+  });
   function openStudentRegistration() {
     const modal = $("studentRegistrationDialog");
     if (!modal) { showNotice("Student registration form is unavailable. Refresh the portal.",true); return; }
