@@ -170,10 +170,22 @@
     $("registerStudentButton")?.addEventListener("click",openStudentRegistration);
     try {
       state.nextPageToken = null;
-      const body = await request(cfg.endpoint);
-      const rows = unwrapList(body, cfg.keys);
-      if (page === "students") { try { const pb=await request("/admin/payment-submissions"),pr=unwrapList(pb,["submissions","payments"]); state.cache.payments=pr; const parts=new Intl.DateTimeFormat("en-US-u-ca-ethiopic",{year:"numeric",month:"numeric"}).formatToParts(new Date()),ey=Number(parts.find(p=>p.type==="year")?.value),em=Number(parts.find(p=>p.type==="month")?.value); rows.forEach(st=>{const m=pr.filter(p=>String(p.studentId||"")===String(st.studentId||st.student_id||"")&&Number(p.billingYear||p.ethiopianYear)===ey&&Number(p.billingMonth||p.ethiopianMonth)===em);st.paymentStatus=m.some(p=>["VERIFIED","PAID"].includes(String(p.status).toUpperCase()))?"PAID":m.some(p=>String(p.status).toUpperCase()==="PENDING")?"PENDING":m.some(p=>String(p.status).toUpperCase()==="REJECTED")?"REJECTED":"UNPAID";}); } catch(err){console.warn("Payment status unavailable",err);} }
-      state.nextPageToken = page === "students" ? (body.nextPageToken || body.data?.nextPageToken || null) : null;
+      let body = await request(page === "students" ? "/students?limit=100" : cfg.endpoint);
+      let rows = unwrapList(body, cfg.keys);
+      if (page === "students") {
+        let token = body.nextPageToken || body.data?.nextPageToken || null, safety = 0;
+        while (token && safety++ < 100) {
+          const next = await request("/students?limit=100&pageToken="+encodeURIComponent(token));
+          rows = rows.concat(unwrapList(next, ["students","items"]));
+          token = next.nextPageToken || next.data?.nextPageToken || null;
+        }
+        state.nextPageToken = token;
+        try {
+          const pb=await request("/admin/payment-submissions"),pr=unwrapList(pb,["submissions","payments"]); state.cache.payments=pr;
+          const parts=new Intl.DateTimeFormat("en-US-u-ca-ethiopic",{year:"numeric",month:"numeric"}).formatToParts(new Date()),ey=Number(parts.find(p=>p.type==="year")?.value),em=Number(parts.find(p=>p.type==="month")?.value);
+          rows.forEach(st=>{const id=String(st.studentId||st.student_id||"");const m=pr.filter(p=>String(p.studentId||p.student_id||"")===id&&Number(p.billingYear||p.ethiopianYear)===ey&&Number(p.billingMonth||p.ethiopianMonth)===em);st.paymentStatus=m.some(p=>["VERIFIED","PAID"].includes(String(p.status).toUpperCase()))?"PAID":m.some(p=>["PENDING","SUBMITTED"].includes(String(p.status).toUpperCase()))?"PENDING":m.some(p=>String(p.status).toUpperCase()==="REJECTED")?"REJECTED":"UNPAID";});
+        } catch(err){console.warn("Payment status unavailable",err);}
+      } else state.nextPageToken = null;
       state.cache[page] = rows;
       if (page === "payments") { renderPayments(rows); loadPaymentAccounts(); }
       else renderDataTable(cfg, rows);
@@ -217,7 +229,52 @@
   $("manualPaymentClose")?.addEventListener("click",closeManualPayment);$("manualPaymentCancel")?.addEventListener("click",closeManualPayment);
   $("manualPaymentForm")?.addEventListener("submit",async e=>{e.preventDefault();const error=$("manualPaymentError"),btn=$("manualPaymentSave"),payload={studentId:$("manualStudentId").value.trim(),amountETB:Number($("manualAmount").value),billingYear:Number($("manualYear").value),billingMonth:Number($("manualMonth").value),paymentMethod:$("manualMethod").value,bankReference:$("manualReference").value.trim(),paymentDate:$("manualPaymentDate").value,notes:$("manualNotes").value.trim()};if(!/^\d{5}$/.test(payload.studentId)){error.textContent="Enter the five-digit student ID.";return;}if(!window.confirm("Record this as a manually verified payment? This action marks it PAID immediately."))return;btn.disabled=true;try{await request("/admin/payment-submissions/manual",{method:"POST",body:JSON.stringify(payload)});closeManualPayment();showNotice("Manual payment recorded and marked PAID.");const b=await request("/admin/payment-submissions"),list=unwrapList(b,["submissions","payments"]);state.cache.payments=list;renderPayments(list);}catch(err){error.textContent=err.message;}finally{btn.disabled=false;}});
 
+  function renderStudentsTable(rows) {
+    const body=$("pageBody");
+    const filters=state.studentTable||(state.studentTable={q:"",payment:"ALL",belt:"ALL",status:"ALL",gender:"ALL",page:1,sort:"studentId",dir:1});
+    const val=(r,...keys)=>{for(const k of keys)if(r?.[k]!=null&&r[k]!=="")return r[k];return "";};
+    const idOf=r=>String(val(r,"studentId","student_id","id","uid"));
+    const nameOf=r=>String(val(r,"name","fullName","full_name","displayName"));
+    const phoneOf=r=>String(val(r,"phone","phoneNumber","phone_number","mobile"));
+    const beltOf=r=>String(val(r,"currentBelt","belt","beltLevel")||"").toUpperCase();
+    const statusOf=r=>String(val(r,"status","studentStatus")||"ACTIVE").toUpperCase();
+    const genderOf=r=>String(val(r,"gender")||"").toUpperCase();
+    const payOf=r=>paymentStatus({status:val(r,"paymentStatus","payment_status")||"UNPAID"});
+    const unique=(xs)=>[...new Set(xs.map(x=>String(x||"").toUpperCase()).filter(Boolean))].sort();
+    const belts=unique(rows.map(beltOf)),statuses=unique(rows.map(statusOf)),genders=unique(rows.map(genderOf));
+    const options=(items,current,allLabel)=>'<option value="ALL">All '+allLabel+'</option>'+items.map(x=>'<option value="'+esc(x)+'" '+(current===x?'selected':'')+'>'+esc(x.charAt(0)+x.slice(1).toLowerCase())+'</option>').join("");
+    const filtered=rows.filter(r=>{
+      const q=filters.q.trim().toLowerCase();
+      if(q&&![idOf(r),nameOf(r),phoneOf(r)].some(v=>v.toLowerCase().includes(q)))return false;
+      if(filters.payment!=="ALL"&&payOf(r)!==filters.payment)return false;
+      if(filters.belt!=="ALL"&&beltOf(r)!==filters.belt)return false;
+      if(filters.status!=="ALL"&&statusOf(r)!==filters.status)return false;
+      if(filters.gender!=="ALL"&&genderOf(r)!==filters.gender)return false;
+      return true;
+    });
+    const sortValues={studentId:idOf,name:nameOf,phone:phoneOf,gender:genderOf,belt:beltOf,paymentStatus:payOf,status:statusOf};
+    filtered.sort((a,b)=>{const x=String(sortValues[filters.sort]?.(a)??"").toLowerCase(),y=String(sortValues[filters.sort]?.(b)??"").toLowerCase();const nx=Number(x),ny=Number(y);const cmp=x!==""&&y!==""&&Number.isFinite(nx)&&Number.isFinite(ny)?nx-ny:x.localeCompare(y,undefined,{numeric:true,sensitivity:"base"});return cmp*filters.dir;});
+    const perPage=20,totalPages=Math.max(1,Math.ceil(filtered.length/perPage));filters.page=Math.min(Math.max(1,filters.page),totalPages);
+    const pageRows=filtered.slice((filters.page-1)*perPage,filters.page*perPage);
+    const columns=[["studentId","Student ID"],["name","Name"],["phone","Phone"],["gender","Gender"],["belt","Belt"],["paymentStatus","Payment status"],["status","Status"]];
+    const header=columns.map(([key,label])=>'<th><button type="button" class="sort-header" data-sort="'+key+'" aria-label="Sort by '+label+'">'+label+' '+(filters.sort===key?(filters.dir===1?"↑":"↓"):"↕")+'</button></th>').join("");
+    body.innerHTML='<div class="table-tools student-filter-tools"><input id="localSearch" type="search" value="'+esc(filters.q)+'" placeholder="Search by ID, name, or phone" aria-label="Search students by ID, name, or phone"><select id="filterPayment" aria-label="Filter by payment status"><option value="ALL">All payment statuses</option>'+["PAID","UNPAID","PENDING"].map(x=>'<option value="'+x+'" '+(filters.payment===x?"selected":"")+'>'+x.charAt(0)+x.slice(1).toLowerCase()+'</option>').join("")+'</select><select id="filterBelt" aria-label="Filter by belt">'+options(belts,filters.belt,"belts")+'</select><select id="filterStatus" aria-label="Filter by student status">'+options(statuses,filters.status,"statuses")+'</select><select id="filterGender" aria-label="Filter by gender">'+options(genders,filters.gender,"genders")+'</select></div>'+
+      '<div class="table-tools"><button class="outline-btn" id="exportStudents">Download student CSV</button><select id="studentPdfFilter" aria-label="PDF report filter"><option value="ALL">All students</option><option value="PAID">Paid only</option><option value="UNPAID">Unpaid only</option><option value="BELT">By belt</option></select><select id="studentPdfBelt" class="hidden" aria-label="Choose belt"><option>WHITE</option><option>YELLOW</option><option>ORANGE</option><option>GREEN</option><option>BLUE</option><option>BROWN</option><option>BLACK</option></select><button class="outline-btn" id="exportStudentsPdf">Download PDF report</button><span class="subtle">'+filtered.length+' matching · '+rows.length+' total</span></div>'+
+      (pageRows.length?'<div class="table-wrap"><table><thead><tr>'+header+'<th>Actions</th></tr></thead><tbody>'+pageRows.map(r=>{const id=idOf(r);return '<tr><td>'+esc(id)+'</td><td>'+esc(nameOf(r))+'</td><td>'+esc(phoneOf(r))+'</td><td>'+esc(genderOf(r))+'</td><td>'+beltBadge(beltOf(r))+'</td><td>'+paymentPill(payOf(r))+'</td><td>'+statusPill(statusOf(r))+'</td><td><div class="row-actions"><button class="outline-btn" data-student-profile="'+esc(id)+'">Full profile</button><button class="outline-btn" data-student-edit="'+esc(id)+'">Edit</button></div></td></tr>';}).join("")+'</tbody></table></div>':'<div class="panel empty-state">No students match these search and filter settings.</div>')+
+      '<div class="student-pagination"><span class="subtle">Page '+filters.page+' of '+totalPages+' · Showing '+(filtered.length?((filters.page-1)*perPage+1):0)+'–'+Math.min(filters.page*perPage,filtered.length)+' of '+filtered.length+'</span><div><button class="outline-btn" id="studentPrev" '+(filters.page===1?"disabled":"")+'>Previous</button><button class="outline-btn" id="studentNext" '+(filters.page===totalPages?"disabled":"")+'>Next</button></div></div>';
+    $("localSearch").addEventListener("input",e=>{filters.q=e.target.value;filters.page=1;renderStudentsTable(rows);const el=$("localSearch");el.focus();el.setSelectionRange(el.value.length,el.value.length);});
+    [["filterPayment","payment"],["filterBelt","belt"],["filterStatus","status"],["filterGender","gender"]].forEach(([id,key])=>$(id).addEventListener("change",e=>{filters[key]=e.target.value;filters.page=1;renderStudentsTable(rows);}));
+    body.querySelectorAll("[data-sort]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.sort;if(filters.sort===k)filters.dir*=-1;else{filters.sort=k;filters.dir=1;}renderStudentsTable(rows);}));
+    $("studentPrev").addEventListener("click",()=>{filters.page--;renderStudentsTable(rows);});
+    $("studentNext").addEventListener("click",()=>{filters.page++;renderStudentsTable(rows);});
+    body.querySelectorAll("[data-student-edit]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.studentEdit;b.disabled=true;try{openStudentEdit(pickObject(await request("/students/"+encodeURIComponent(id))));}catch(e){showNotice("Could not load student for editing: "+e.message,true);}finally{b.disabled=false;}}));
+    body.querySelectorAll("[data-student-profile]").forEach(b=>b.addEventListener("click",async()=>{const id=b.dataset.studentProfile;b.disabled=true;try{openStudentProfile(pickObject(await request("/students/"+encodeURIComponent(id))));}catch(e){showNotice("Could not load student profile: "+e.message,true);}finally{b.disabled=false;}}));
+    $("exportStudents")?.addEventListener("click",async e=>{const b=e.currentTarget;b.disabled=true;b.textContent="Preparing…";try{await exportStudentCsv(rows);}catch(err){showNotice("Student export failed: "+err.message,true);}finally{b.disabled=false;b.textContent="Download student CSV";}});
+    $("studentPdfFilter")?.addEventListener("change",e=>$("studentPdfBelt").classList.toggle("hidden",e.target.value!=="BELT"));
+    $("exportStudentsPdf")?.addEventListener("click",()=>exportStudentPdfReport(rows));
+  }
   function renderDataTable(cfg, rows) {
+    if (cfg.title === "Student records") { renderStudentsTable(rows); return; }
     const body = $("pageBody");
     if (!rows.length) { body.innerHTML = '<div class="panel empty-state">No records were returned by this endpoint.</div>'; return; }
     const keys = [];
