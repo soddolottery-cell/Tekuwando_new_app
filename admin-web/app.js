@@ -187,19 +187,39 @@
     const keys = [];
     for (const [key,label] of cfg.columns) if (rows.some(row => row && Object.prototype.hasOwnProperty.call(row,key)) && !keys.some(x=>x.key===key)) keys.push({key,label});
     if (!keys.length) { body.innerHTML = '<div class="panel empty-state">Records were returned, but their field names do not match the current display mapping. No data has been discarded.</div>'; return; }
-    const tools = cfg.title === "Student records" ? '<div class="table-tools"><input id="localSearch" type="search" placeholder="Filter the loaded records…"><span class="subtle">'+rows.length+' loaded</span></div>' : '<div class="table-tools"><span class="subtle">'+rows.length+' records returned</span></div>';
+    const tools = cfg.title === "Student records" ? '<div class="table-tools"><input id="localSearch" type="search" placeholder="Filter loaded records…"><button class="outline-btn" id="exportStudents">Download student CSV</button><span class="subtle">'+rows.length+' loaded</span></div>' : '<div class="table-tools"><span class="subtle">'+rows.length+' records returned</span></div>';
     const reviewType = cfg.title === "Student applications" ? "application" : cfg.title === "Payment verification" ? "payment" : "";
-    const actionHeader = reviewType ? "<th>Review</th>" : "";
+    const actionHeader = reviewType || cfg.title === "Student records" ? "<th>Actions</th>" : "";
     body.innerHTML = tools + '<div class="table-wrap"><table><thead><tr>'+keys.map(k=>'<th>'+esc(k.label)+'</th>').join("")+actionHeader+'</tr></thead><tbody>'+rows.map(row=>{
       const cells = keys.map(k=>'<td>'+((k.key==="status"||k.key==="is_active")?statusPill(row[k.key]):esc(row[k.key]))+'</td>').join("");
+      if (cfg.title === "Student records") {
+        const studentId = row.studentId || row.student_id || row.id || row.uid;
+        return "<tr>"+cells+'<td><button class="outline-btn" data-student-profile="'+esc(studentId)+'">Full profile</button></td></tr>';
+      }
       if (!reviewType) return "<tr>"+cells+"</tr>";
       const status = String(row.status || "PENDING").toUpperCase();
       const id = reviewType === "application" ? (row.applicationId || row.id) : (row.submissionId || row.id);
       const pending = status === "PENDING" || status === "SUBMITTED";
       const evidence = reviewType === "payment" && id ? '<button class="outline-btn" data-evidence="'+esc(id)+'">View evidence</button>' : "";
-      const actions = pending && id ? '<td><div class="row-actions">'+evidence+'<button class="outline-btn" data-review="'+reviewType+'" data-decision="approve" data-id="'+esc(id)+'">Approve</button><button class="outline-btn" data-review="'+reviewType+'" data-decision="reject" data-id="'+esc(id)+'">Reject</button></div></td>' : '<td><div class="row-actions">'+evidence+'<span class="subtle">Reviewed</span></div></td>';
+      const detail = reviewType === "payment" ? '<button class="outline-btn" data-payment-details="'+esc(id)+'">Details</button>' : "";
+      const actions = pending && id ? '<td><div class="row-actions">'+detail+evidence+'<button class="outline-btn" data-review="'+reviewType+'" data-decision="approve" data-id="'+esc(id)+'">Approve</button><button class="outline-btn" data-review="'+reviewType+'" data-decision="reject" data-id="'+esc(id)+'">Reject</button></div></td>' : '<td><div class="row-actions">'+detail+evidence+'<span class="subtle">Reviewed</span></div></td>';
       return "<tr>"+cells+actions+"</tr>";
     }).join("")+'</tbody></table></div>'+(cfg.title === "Student records" && state.nextPageToken ? '<div class="table-tools"><button class="outline-btn" id="loadMoreStudents">Load more students</button><span class="subtle">'+rows.length+' loaded so far</span></div>' : (cfg.title === "Student records" ? '<div class="table-tools"><span class="subtle">'+rows.length+' records loaded · end of list</span></div>' : ""));
+    body.querySelectorAll("[data-student-profile]").forEach(button => button.addEventListener("click", async () => {
+      const id = button.dataset.studentProfile;
+      if (!id || id === "undefined") { showNotice("Student ID is missing for profile lookup.",true); return; }
+      button.disabled = true;
+      try { showRecordDialog("Student full profile",pickObject(await request("/students/"+encodeURIComponent(id)))); }
+      catch (error) { showNotice("Could not load student profile: "+error.message,true); }
+      finally { button.disabled = false; }
+    }));
+    body.querySelectorAll("[data-payment-details]").forEach(button => button.addEventListener("click", () => {
+      const id = button.dataset.paymentDetails;
+      const record = (state.cache.payments || []).find(x => String(x.submissionId || x.id) === String(id));
+      if (record) showRecordDialog("Payment submission details",record);
+      else showNotice("Payment details are not available in loaded records.",true);
+    }));
+    $("exportStudents")?.addEventListener("click",()=>exportStudentCsv(rows));
     body.querySelectorAll("[data-evidence]").forEach(button => button.addEventListener("click", async () => {
       const id = button.dataset.evidence;
       const preview = window.open("about:blank","_blank");
@@ -273,6 +293,29 @@
       body.querySelectorAll("tbody tr").forEach(tr => tr.classList.toggle("hidden", !tr.textContent.toLowerCase().includes(term)));
     });
   }
+  function showRecordDialog(title, record) {
+    const dialog = $("recordDialog"), heading = $("recordDialogTitle"), content = $("recordDialogContent");
+    if (!dialog || !heading || !content) { showNotice("Details panel is unavailable.",true); return; }
+    heading.textContent = title;
+    const entries = Object.entries(record || {}).filter(([key,value]) => value !== undefined && value !== null && typeof value !== "object");
+    content.innerHTML = entries.length ? '<dl class="record-details">'+entries.map(([key,value])=>'<div><dt>'+esc(key.replace(/([A-Z])/g," $1").replaceAll("_"," "))+'</dt><dd>'+esc(value)+'</dd></div>').join("")+'</dl>' : '<p class="subtle">No detail fields were returned.</p>';
+    dialog.classList.remove("hidden"); dialog.setAttribute("aria-hidden","false");
+  }
+  function closeRecordDialog() {
+    $("recordDialog")?.classList.add("hidden"); $("recordDialog")?.setAttribute("aria-hidden","true");
+  }
+  function exportStudentCsv(rows) {
+    if (!rows.length) { showNotice("No loaded student records to export.",true); return; }
+    const columns = ["student_id","studentId","full_name","fullName","name","gender","date_of_birth","dateOfBirth","belt","status","training_group","trainingGroup"];
+    const keys = [...new Set(columns.filter(key => rows.some(row => Object.prototype.hasOwnProperty.call(row,key))))];
+    if (!keys.length) { showNotice("Student fields are not available for export.",true); return; }
+    const quote = value => '"' + String(value ?? "").replace(/"/g,'""') + '"';
+    const csv = [keys.map(quote).join(","),...rows.map(row=>keys.map(key=>quote(row[key])).join(","))].join("\r\n");
+    const blob = new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = url; link.download = "biruk-world-students-loaded.csv"; document.body.appendChild(link); link.click(); link.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
   function renderDistribution(stats) {
     const target = $("distributionContent");
     if (!target) return;
@@ -325,5 +368,8 @@
     if (failures.length) showNotice("Some dashboard sections could not load ("+failures.map(x=>x.key).join(", ")+"). Missing values are not estimated.", true);
   }
 
+  $("recordDialogClose")?.addEventListener("click",closeRecordDialog);
+  $("recordDialog")?.addEventListener("click",event=>{if(event.target.id==="recordDialog")closeRecordDialog();});
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeRecordDialog();});
   if (state.token) enterApp();
 })();
