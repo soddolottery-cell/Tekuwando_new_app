@@ -116,6 +116,7 @@
       if (!role) throw new Error("The server did not identify your account role. Sign-in is blocked for safety; ask the academy administrator to verify your staff account.");
       if (["STUDENT","PARENT","GUARDIAN"].includes(role)) throw new Error("This portal is for academy staff accounts only.");
       if (role === "UNKNOWN") throw new Error("Your account role is not recognized. Ask the academy administrator to update your staff permissions.");
+      if (!ROLE_PAGES[role]) throw new Error("This portal currently accepts administrator roles only. Your account does not have verified access to the admin web portal.");
       state.token = token; state.role = role; state.user = user;
       sessionStorage.setItem("bw_token", token);
       sessionStorage.setItem("bw_user", user);
