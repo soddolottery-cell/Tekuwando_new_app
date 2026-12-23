@@ -101,6 +101,13 @@ fun SubmitPaymentEvidenceScreen(
         ?: form.selectedEthiopianYear.trim().toIntOrNull()
         ?: 2019
 
+    LaunchedEffect(Unit) {
+        while (true) {
+            viewModel.updateClock()
+            kotlinx.coroutines.delay(1_000L)
+        }
+    }
+
     LaunchedEffect(activeMonth, activeYear) {
         if (form.selectedEthiopianMonth != activeMonth) {
             viewModel.onEthiopianMonthChange(activeMonth)
@@ -504,17 +511,56 @@ fun SubmitPaymentEvidenceScreen(
                     }
                 }
 
-                // Clean single-surface Payment Account + Step 2 trigger
+                // The server creates the payment window before any bank transfer.
                 val readyToPay = (!isOtherMode && !isLocked) || isUnpaidPeerReady
+                val attemptActive = form.paymentAttemptId.isNotBlank() &&
+                    form.paymentAttemptExpiresAtMs > state.clockMillis
+                val remainingSeconds = ((form.paymentAttemptExpiresAtMs - state.clockMillis) / 1000L).coerceAtLeast(0L)
+                val configuredCbeAccount = state.effectiveBankAccountNumber().filter(Char::isDigit) == "100022659078" &&
+                    state.effectiveBankAccountHolder().equals("Biruk World Taekwondo Academy", ignoreCase = true)
                 if (readyToPay) {
-                    AcademyBankTransferCard(
-                        bankName = state.effectiveBankName(),
-                        bankAccountNumber = state.effectiveBankAccountNumber(),
-                        bankAccountHolder = state.effectiveBankAccountHolder(),
-                        accounts = state.activeBankAccounts()
-                    )
+                    if (!attemptActive) {
+                        Text(
+                            "Start the 30-minute payment window before transferring. You must submit your receipt before it expires.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary
+                        )
+                        Button(
+                            onClick = viewModel::startPaymentAttempt,
+                            enabled = !form.isStartingPaymentAttempt && configuredCbeAccount,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = AcademyGoldPrimary, contentColor = AcademyNavyPrimary),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).testTag("start_payment_attempt_button")
+                        ) {
+                            if (form.isStartingPaymentAttempt) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            } else {
+                                Text("Start 30-minute payment window", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        if (!configuredCbeAccount) {
+                            Text(
+                                "Payment is temporarily unavailable. Ask the academy administrator to configure the approved CBE account.",
+                                color = colors.errorFg,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    } else {
+                        AcademyBankTransferCard(
+                            bankName = "CBE",
+                            bankAccountNumber = state.effectiveBankAccountNumber(),
+                            bankAccountHolder = state.effectiveBankAccountHolder(),
+                            accounts = emptyList()
+                        )
+                        Text(
+                            "Time remaining: %02d:%02d".format(remainingSeconds / 60L, remainingSeconds % 60L),
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = if (remainingSeconds <= 120L) ErrorRed else SuccessGreen,
+                            modifier = Modifier.testTag("payment_attempt_countdown")
+                        )
+                    }
 
-                    Button(
+                    if (attemptActive) Button(
                         onClick = {
                             viewModel.confirmBankTransferPaid()
                             showProofPopup = true
