@@ -61,15 +61,12 @@
     return '<span class="pill ' + cls + '">' + text.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) + "</span>";
   }
   function esc(value) { return safe(value).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+  // Backend reference currently documents admin-only authorization for /admin/* routes.
+  // Keep this portal conservative until the deployed Worker role matrix is verified.
   const ROLE_PAGES = {
     SUPER_ADMIN: ["overview","students","applications","payments","attendance","exams","staff","schedule","reports"],
     ACADEMY_ADMIN: ["overview","students","applications","payments","attendance","exams","staff","schedule","reports"],
-    ADMIN: ["overview","students","applications","payments","attendance","exams","staff","schedule","reports"],
-    STUDENT_ADMIN: ["students"],
-    MASTER: ["overview","students","attendance","exams","schedule"],
-    REGISTRATION_OFFICER: ["overview","students"],
-    COACH: ["overview","students","attendance"],
-    ACCOUNTANT: ["overview","students","payments","reports"]
+    ADMIN: ["overview","students","applications","payments","attendance","exams","staff","schedule","reports"]
   };
   function applyRoleAccess() {
     const allowed = ROLE_PAGES[state.role] || [];
