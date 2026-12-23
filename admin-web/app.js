@@ -277,29 +277,35 @@
     clearNotice();
     $("metricStudents").textContent = "…"; $("metricApplications").textContent = "…"; $("metricPayments").textContent = "…"; $("metricStaff").textContent = "…";
     const jobs = [
-      ["students", "/students?page=1&limit=100", ["students","items"]],
-      ["applications", "/admin/student-applications", ["applications"]],
-      ["payments", "/admin/payment-submissions", ["submissions","payments"]]
+      ["stats", "/admin/student-stats"],
+      ["applications", "/admin/student-applications"],
+      ["payments", "/admin/payment-submissions"]
     ];
-    const results = await Promise.all(jobs.map(async ([key,path,keys]) => {
-      try { const body = await request(path); const rows = unwrapList(body, keys); state.cache[key] = rows; return {key,rows}; }
-      catch (error) { return {key,error}; }
+    const results = await Promise.all(jobs.map(async ([key,path]) => {
+      try {
+        const body = await request(path);
+        if (key === "stats") return {key,body};
+        const keys = key === "applications" ? ["applications"] : ["submissions","payments"];
+        const rows = unwrapList(body, keys);
+        state.cache[key] = rows;
+        return {key,rows};
+      } catch (error) { return {key,error}; }
     }));
     const byKey = Object.fromEntries(results.map(x=>[x.key,x]));
-    const count = (key) => byKey[key]?.rows?.length ?? "—";
-    $("metricStudents").textContent = count("students");
+    const stats = byKey.stats?.body;
+    $("metricStudents").textContent = stats && Number.isFinite(Number(stats.totalStudents)) ? String(stats.totalStudents) : "—";
+    $("metricStaff").textContent = stats?.statusCounts && Number.isFinite(Number(stats.statusCounts.ACTIVE)) ? String(stats.statusCounts.ACTIVE) : "—";
     $("metricApplications").textContent = byKey.applications?.rows ? byKey.applications.rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : "—";
     $("metricPayments").textContent = byKey.payments?.rows ? byKey.payments.rows.filter(x=>["PENDING","SUBMITTED"].includes(String(x.status||"").toUpperCase())).length : "—";
-    $("metricStaff").textContent = "—";
-    $("metricStaff").parentElement.querySelector("small").textContent = "Staff API not verified in production";
+    $("metricStudents").parentElement.querySelector("small").textContent = stats ? "Academy-wide total · server aggregate" : "Academy-wide total unavailable";
+    $("metricStaff").parentElement.querySelector("small").textContent = stats ? "Active student records" : "Active count unavailable";
     updateBadge(byKey.applications?.rows ? byKey.applications.rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : 0);
     $("attentionList").innerHTML = [
       {key:"applications",label:"Applications to review",detail:"Student registration requests"},
       {key:"payments",label:"Receipts to verify",detail:"Submitted payment evidence"}
-    ].map(item=>'<button class="attention-item" data-page="'+(item.key==="staff"?"staff":item.key)+'"><span class="count">'+(byKey[item.key]?.rows ? (item.key==="applications" ? byKey[item.key].rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : item.key==="payments" ? byKey[item.key].rows.filter(x=>["PENDING","SUBMITTED"].includes(String(x.status||"").toUpperCase())).length : byKey[item.key].rows.length) : "—")+'</span><span><strong>'+item.label+'</strong><small>'+item.detail+'</small></span></button>').join("");
+    ].map(item=>'<button class="attention-item" data-page="'+item.key+'"><span class="count">'+(byKey[item.key]?.rows ? (item.key==="applications" ? byKey[item.key].rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : byKey[item.key].rows.filter(x=>["PENDING","SUBMITTED"].includes(String(x.status||"").toUpperCase())).length) : "—")+'</span><span><strong>'+item.label+'</strong><small>'+item.detail+'</small></span></button>').join("");
     const failures = results.filter(x=>x.error);
-    if (failures.length) showNotice("Some dashboard sections could not load ("+failures.map(x=>x.key).join(", ")+"). The portal is showing only data returned by the live API; missing values are not estimated.", true);
-    if (byKey.students?.rows) $("metricStudents").parentElement.querySelector("small").textContent = "First API page · up to 100 records";
+    if (failures.length) showNotice("Some dashboard sections could not load ("+failures.map(x=>x.key).join(", ")+"). Missing values are not estimated.", true);
   }
 
   if (state.token) enterApp();
