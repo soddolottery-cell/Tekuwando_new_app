@@ -61,6 +61,28 @@
     return '<span class="pill ' + cls + '">' + text.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) + "</span>";
   }
   function esc(value) { return safe(value).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+  const ROLE_PAGES = {
+    SUPER_ADMIN: ["overview","students","applications","payments","attendance","exams","staff","schedule","reports"],
+    ACADEMY_ADMIN: ["overview","students","applications","payments","attendance","exams","staff","schedule","reports"],
+    ADMIN: ["overview","students","applications","payments","attendance","exams","staff","schedule","reports"],
+    STUDENT_ADMIN: ["students"],
+    MASTER: ["overview","students","attendance","exams","schedule"],
+    REGISTRATION_OFFICER: ["overview","students"],
+    COACH: ["overview","students","attendance"],
+    ACCOUNTANT: ["overview","students","payments","reports"]
+  };
+  function applyRoleAccess() {
+    const allowed = ROLE_PAGES[state.role] || [];
+    document.querySelectorAll(".nav-item[data-page]").forEach(item => {
+      item.classList.toggle("hidden", !allowed.includes(item.dataset.page));
+      item.setAttribute("aria-hidden", allowed.includes(item.dataset.page) ? "false" : "true");
+    });
+    document.querySelectorAll(".quick-card[data-page]").forEach(item => {
+      item.classList.toggle("hidden", !allowed.includes(item.dataset.page));
+    });
+    if (!allowed.includes(state.page)) state.page = allowed[0] || "overview";
+    return allowed;
+  }
   function setUser() {
     $("userName").textContent = state.user;
     $("welcomeName").textContent = state.user.split(" ")[0] || "team";
@@ -72,7 +94,8 @@
     $("loginView").classList.add("hidden");
     $("appView").classList.remove("hidden");
     setUser();
-    loadOverview();
+    const allowed = applyRoleAccess();
+    if (allowed.includes("overview")) loadOverview(); else navigate(allowed[0] || "students");
   }
   function logout() {
     ["bw_token","bw_user","bw_role"].forEach(k => sessionStorage.removeItem(k));
@@ -113,9 +136,11 @@
   });
 
   function navigate(page) {
+    const allowed = ROLE_PAGES[state.role] || [];
+    if (!allowed.includes(page)) { showNotice("Your account role does not have access to this section.", true); return; }
     state.page = page;
     document.querySelectorAll(".nav-item").forEach(btn => btn.classList.toggle("active", btn.dataset.page === page));
-    const labels = {overview:"Overview",students:"Students",applications:"Applications",payments:"Payments",attendance:"Attendance",exams:"Exams & belts",staff:"Staff & coaches",schedule:"Training schedule",reports:"Reports & exports"};
+    const labels = {overview:"Overview",students:"Students",applications:"Applications",payments:"Payments",attendance:"Attendance",exams:"Exams & belts",staff:"Staff & coaches",schedule:"Training schedule",reports:"Audit log"};
     $("currentPageLabel").textContent = labels[page] || "Overview";
     $("sidebar").classList.remove("menu-open");
     if (page === "overview") {
