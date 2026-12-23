@@ -6,9 +6,12 @@
 
   function pickObject(root) {
     if (!root || typeof root !== "object") return {};
-    return root.data && typeof root.data === "object" ? root.data :
-      root.session && typeof root.session === "object" ? root.session :
-      root.result && typeof root.result === "object" ? root.result : root;
+    if (root.student && typeof root.student === "object") return root.student;
+    if (root.data?.student && typeof root.data.student === "object") return root.data.student;
+    if (root.data && typeof root.data === "object") return root.data;
+    if (root.session && typeof root.session === "object") return root.session;
+    if (root.result && typeof root.result === "object") return root.result;
+    return root;
   }
   function findToken(root) {
     const candidates = [root, root?.data, root?.session, root?.result, root?.user, root?.admin, root?.student, root?.data?.user, root?.data?.admin, root?.data?.student, root?.session?.user, root?.result?.user];
@@ -168,9 +171,10 @@
       state.nextPageToken = null;
       const body = await request(cfg.endpoint);
       const rows = unwrapList(body, cfg.keys);
-      state.nextPageToken = page === "students" ? (body.nextPageToken || null) : null;
+      state.nextPageToken = page === "students" ? (body.nextPageToken || body.data?.nextPageToken || null) : null;
       state.cache[page] = rows;
       renderDataTable(cfg, rows);
+      if (page === "payments") loadPaymentAccounts();
       if (page === "applications") updateBadge(rows.filter(x => String(x.status || "PENDING").toUpperCase() === "PENDING").length);
     } catch (err) {
       $("pageBody").innerHTML = '<div class="page-error">'+esc(err.message)+'<p>Confirm that this route is deployed on the production Worker and that your staff role has permission.</p></div>';
@@ -293,11 +297,43 @@
       body.querySelectorAll("tbody tr").forEach(tr => tr.classList.toggle("hidden", !tr.textContent.toLowerCase().includes(term)));
     });
   }
+  async function loadPaymentAccounts() {
+    const body = $("paymentAccountsPanel");
+    if (!body) return;
+    body.innerHTML = '<div class="loading-line"></div>';
+    try {
+      const result = await request("/admin/payment-accounts");
+      const accounts = Array.isArray(result.accounts) ? result.accounts : [];
+      body.innerHTML = accounts.length ? '<div class="payment-account-grid">'+accounts.map(account=>'<article class="payment-account-card"><span class="eyebrow">'+esc(account.bankName || "Bank")+'</span><strong>'+esc(account.accountName || "Account holder")+'</strong><div class="account-number">'+esc(account.accountNumber || "—")+'</div></article>').join("")+'</div>' : '<p class="subtle">No active academy payment recipient accounts are configured.</p>';
+    } catch (error) {
+      body.innerHTML = '<p class="subtle">Payment recipient accounts could not be loaded: '+esc(error.message)+'</p>';
+    }
+  }
   function showRecordDialog(title, record) {
     const dialog = $("recordDialog"), heading = $("recordDialogTitle"), content = $("recordDialogContent");
     if (!dialog || !heading || !content) { showNotice("Details panel is unavailable.",true); return; }
     heading.textContent = title;
-    const entries = Object.entries(record || {}).filter(([key,value]) => value !== undefined && value !== null && typeof value !== "object");
+    const entries = [];
+    const normalize = value => {
+      if (value && typeof value === "object" && !Array.isArray(value)) {
+        if (Object.prototype.hasOwnProperty.call(value,"stringValue")) return value.stringValue;
+        if (Object.prototype.hasOwnProperty.call(value,"integerValue")) return value.integerValue;
+        if (Object.prototype.hasOwnProperty.call(value,"doubleValue")) return value.doubleValue;
+        if (Object.prototype.hasOwnProperty.call(value,"booleanValue")) return value.booleanValue;
+        if (Object.prototype.hasOwnProperty.call(value,"timestampValue")) return value.timestampValue;
+        if (value.mapValue?.fields) return value.mapValue.fields;
+        if (value.arrayValue?.values) return value.arrayValue.values;
+      }
+      return value;
+    };
+    const visit = (value,path,depth) => {
+      value = normalize(value);
+      if (value === undefined || value === null || depth > 3) return;
+      if (Array.isArray(value)) { value.forEach((item,index)=>visit(item,path+" "+(index+1),depth+1)); return; }
+      if (typeof value === "object") { Object.entries(value).forEach(([key,item])=>visit(item,path ? path+" · "+key : key,depth+1)); return; }
+      entries.push([path,String(value)]);
+    };
+    visit(record,"",0);
     content.innerHTML = entries.length ? '<dl class="record-details">'+entries.map(([key,value])=>'<div><dt>'+esc(key.replace(/([A-Z])/g," $1").replaceAll("_"," "))+'</dt><dd>'+esc(value)+'</dd></div>').join("")+'</dl>' : '<p class="subtle">No detail fields were returned.</p>';
     dialog.classList.remove("hidden"); dialog.setAttribute("aria-hidden","false");
   }
@@ -313,7 +349,7 @@
       token = body.nextPageToken || null; pages++;
     }
     if (token) throw new Error("Export stopped after 10,000 records. Refine the export or contact support.");
-    const preferred = ["student_id","studentId","full_name","fullName","name","gender","date_of_birth","dateOfBirth","belt","status","training_group","trainingGroup"];
+    const preferred = ["studentId","name","phone","email","dateOfBirth","gender","currentBelt","beltRank","nextBelt","status","branch","coach","trainingDays","classTime","registrationDate","joinedAt","createdAt","guardianName","guardianPhone","emergencyContact","emergencyPhone","telegramLinked"];
     const keys = [...new Set(preferred.filter(key => rows.some(row => Object.prototype.hasOwnProperty.call(row,key))))];
     if (!keys.length) throw new Error("Student fields are not available for export.");
     const quote = value => '"' + String(value ?? "").replace(/"/g,'""') + '"';
@@ -322,7 +358,7 @@
     const url = URL.createObjectURL(blob), link = document.createElement("a");
     link.href = url; link.download = "biruk-world-students.csv"; document.body.appendChild(link); link.click(); link.remove();
     window.setTimeout(()=>URL.revokeObjectURL(url),30000);
-    showNotice("Student CSV downloaded ("+rows.length+" records). Contact and guardian details are excluded from this standard export.");
+    showNotice("Student CSV downloaded ("+rows.length+" records). Phone and emergency-contact fields are included because this is an administrator-only export.");
   }
   function renderDistribution(stats) {
     const target = $("distributionContent");
