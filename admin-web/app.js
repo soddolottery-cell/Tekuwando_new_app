@@ -50,11 +50,9 @@
     return [];
   }
   function showNotice(message, isError = false) {
-    const el = $("apiNotice");
-    if (!el) return;
-    el.textContent = message;
-    el.classList.toggle("error", isError);
-    el.classList.remove("hidden");
+    const region=$("toastRegion");
+    if(region){const el=document.createElement("div");el.className="toast"+(isError?" error":"");el.setAttribute("role",isError?"alert":"status");el.textContent=message;region.appendChild(el);window.setTimeout(()=>el.remove(),5200);}
+    const banner=$("apiNotice");if(banner){banner.textContent=message;banner.classList.toggle("error",isError);banner.classList.remove("hidden");}
   }
   function clearNotice() { $("apiNotice")?.classList.add("hidden"); }
   function safe(value) { return value == null || value === "" ? "—" : String(value); }
@@ -64,23 +62,23 @@
     return '<span class="pill ' + cls + '">' + text.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) + "</span>";
   }
   function esc(value) { return safe(value).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
-  // The deployed Worker v1.11.1 login handler accepts ADMIN, COACH,
-  // REGISTRATION_OFFICER and STUDENT_ADMIN; this full portal is ADMIN-only.
   const ROLE_PAGES = {
-    // Production Worker v1.11.1 currently authorizes ADMIN, COACH,
-    // REGISTRATION_OFFICER and STUDENT_ADMIN. The web portal currently
-    // exposes the full admin workspace only to the verified ADMIN role.
-    ADMIN: ["overview","students","applications","payments"]
+    ADMIN: ["overview","students","register","payments","exams","reports","settings"],
+    STAFF: ["overview","students","register","payments"],
+    VIEWER: ["overview","students","payments","exams","reports"]
   };
+  function canWrite(action) {
+    if (state.role === "ADMIN") return true;
+    if (state.role === "STAFF") return ["register","editStudent","addPayment"].includes(action);
+    return false;
+  }
   function applyRoleAccess() {
     const allowed = ROLE_PAGES[state.role] || [];
     document.querySelectorAll(".nav-item[data-page]").forEach(item => {
       item.classList.toggle("hidden", !allowed.includes(item.dataset.page));
       item.setAttribute("aria-hidden", allowed.includes(item.dataset.page) ? "false" : "true");
     });
-    document.querySelectorAll(".quick-card[data-page]").forEach(item => {
-      item.classList.toggle("hidden", !allowed.includes(item.dataset.page));
-    });
+    document.querySelectorAll(".quick-card[data-page]").forEach(item => item.classList.toggle("hidden", !allowed.includes(item.dataset.page)));
     if (!allowed.includes(state.page)) state.page = allowed[0] || "overview";
     return allowed;
   }
@@ -88,6 +86,7 @@
     $("userName").textContent = state.user;
     $("welcomeName").textContent = state.user.split(" ")[0] || "team";
     $("userRole").textContent = state.role.replaceAll("_", " ");
+    $("profileMenuName").textContent = state.user; $("profileMenuRole").textContent = state.role;
     $("userAvatar").textContent = state.user.split(/\s+/).slice(0,2).map(x => x[0] || "").join("").toUpperCase() || "BW";
     $("todayLabel").textContent = new Intl.DateTimeFormat("en-ET", { dateStyle: "medium" }).format(new Date());
   }
@@ -120,8 +119,9 @@
       if (!role) throw new Error("The server did not identify your account role. Sign-in is blocked for safety; ask the academy administrator to verify your staff account.");
       if (["STUDENT","PARENT","GUARDIAN"].includes(role)) throw new Error("This portal is for academy staff accounts only.");
       if (role === "UNKNOWN") throw new Error("Your account role is not recognized. Ask the academy administrator to update your staff permissions.");
-      if (!ROLE_PAGES[role]) throw new Error("This portal currently accepts the ADMIN role only. Your account does not have verified access to the admin web portal.");
-      state.token = token; state.role = role; state.user = user;
+      const portalRole = role === "ADMIN" ? "ADMIN" : (["COACH","REGISTRATION_OFFICER","STAFF"].includes(role) ? "STAFF" : (role === "VIEWER" ? "VIEWER" : ""));
+      if (!portalRole || !ROLE_PAGES[portalRole]) throw new Error("Your account role is not enabled for this portal. Ask the academy administrator to assign Admin, Staff, or Viewer access in the backend.");
+      state.token = token; state.role = portalRole; state.user = user;
       sessionStorage.setItem("bw_token", token);
       sessionStorage.setItem("bw_user", user);
       sessionStorage.setItem("bw_role", role);
@@ -130,11 +130,18 @@
     finally { button.disabled = false; button.innerHTML = 'Sign in <span>→</span>'; }
   });
   $("logoutButton").addEventListener("click", logout);
+  $("profileLogout")?.addEventListener("click",logout);
+  $("profileMenuButton")?.addEventListener("click",()=>{const m=$("profileMenu");m.classList.toggle("hidden");$("profileMenuButton").setAttribute("aria-expanded",String(!m.classList.contains("hidden")));});
+  document.addEventListener("click",e=>{if(!e.target.closest(".profile-wrap")){$("profileMenu")?.classList.add("hidden");$("profileMenuButton")?.setAttribute("aria-expanded","false");}});
+  function applyTheme(theme){document.documentElement.dataset.theme=theme;localStorage.setItem("bw_theme",theme);$("themeToggle").textContent=theme==="dark"?"☼":"☾";}
+  applyTheme(localStorage.getItem("bw_theme")||"dark");
+  $("themeToggle")?.addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+  $("profileThemeAction")?.addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
   $("refreshButton").addEventListener("click", () => state.page === "overview" ? loadOverview() : loadPage(state.page));
   $("menuButton").addEventListener("click", () => $("sidebar").classList.toggle("menu-open"));
   document.addEventListener("click", event => {
     const button = event.target.closest("[data-page]");
-    if (button) navigate(button.dataset.page);
+    if (button) { if(button.dataset.page==="register"){if(!canWrite("register")){showNotice("Your role is read-only for registration.",true);return;}openStudentRegistration();return;} navigate(button.dataset.page); }
   });
 
   function navigate(page) {
@@ -142,15 +149,28 @@
     if (!allowed.includes(page)) { showNotice("Your account role does not have access to this section.", true); return; }
     state.page = page;
     document.querySelectorAll(".nav-item").forEach(btn => btn.classList.toggle("active", btn.dataset.page === page));
-    const labels = {overview:"Overview",students:"Students",applications:"Applications",payments:"Payments",attendance:"Attendance",exams:"Exams & belts",staff:"Staff & coaches",schedule:"Training schedule",reports:"Audit log"};
+    const labels = {overview:"Dashboard",students:"Students",register:"Register",payments:"Payments",exams:"Belt Exams",reports:"Reports & Audit log",settings:"Settings"};
     $("currentPageLabel").textContent = labels[page] || "Overview";
     $("sidebar").classList.remove("menu-open");
+    if (page === "register") {openStudentRegistration();state.page="students";return;}
+    if (page === "settings") {renderSettings();return;}
     if (page === "overview") {
       $("pageContent").innerHTML = '<section class="welcome-row"><div><p class="eyebrow">ACADEMY OVERVIEW</p><h1>Good day, <span id="welcomeName"></span>.</h1><p class="muted">Latest information from your academy system.</p></div><button class="outline-btn" id="refreshButton">↻ &nbsp; Refresh data</button></section><div id="apiNotice" class="notice hidden" role="status"></div><section class="metric-grid" id="metricGrid"></section><section class="panel" id="distributionPanel"><div class="panel-heading"><div><p class="eyebrow">ACADEMY PROFILE</p><h2>Student distribution</h2></div><span class="subtle">Live student statistics</span></div><div id="distributionContent"><div class="loading-line"></div></div></section><section class="panel"><div class="panel-heading"><div><p class="eyebrow">OPERATIONS</p><h2>Needs your attention</h2></div></div><div id="attentionList" class="attention-list"></div></section>';
       $("welcomeName").textContent = state.user.split(" ")[0] || "team";
       $("refreshButton").addEventListener("click", loadOverview);
       loadOverview();
     } else loadPage(page);
+  }
+  function renderSettings(){
+    const root=$("pageContent");
+    root.innerHTML='<div class="page-title"><div><h1>Settings</h1><p>Account preferences and academy data tools.</p></div></div><section class="panel settings-panel"><div class="settings-row"><div><strong>Appearance</strong><p class="subtle">Choose a comfortable portal theme.</p></div><button class="outline-btn" id="settingsTheme">Switch dark / light mode</button></div><div class="settings-row"><div><strong>Signed-in account</strong><p class="subtle">'+esc(state.user)+' · '+esc(state.role)+'</p></div><span class="pill active">Authenticated</span></div><div class="settings-row"><div><strong>Export available portal data</strong><p class="subtle">Downloads records currently loaded in this session. This is not a complete database backup.</p></div><button class="primary-btn compact" id="exportAllData">Export data (JSON)</button></div><div class="settings-row"><div><strong>Security controls</strong><p class="subtle">Payment verification, belt upgrades, and student deletion require server-side authorization and database policy enforcement.</p></div><span class="pill pending">Review required</span></div></section>';
+    $("settingsTheme").addEventListener("click",()=>applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"));
+    $("exportAllData").addEventListener("click",exportAvailableData);
+  }
+  function exportAvailableData(){
+    const payload={academy:"Biruk World Taekwondo",exportedAt:new Date().toISOString(),scope:"Only records fetched into this browser session; not a full database backup.",data:state.cache};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Biruk_World_Available_Data_"+new Date().toISOString().slice(0,10)+".json";a.click();URL.revokeObjectURL(url);
+    showNotice("Available session data exported. This is not a full database backup.");
   }
   const pageConfig = {
     students:{title:"Student records",desc:"Search and review student profiles.",endpoint:"/students?limit=100",keys:["students","items"],columns:[["studentId","Student ID"],["student_id","Student ID"],["name","Name"],["full_name","Name"],["fullName","Name"],["gender","Gender"],["currentBelt","Belt"],["belt","Belt"],["paymentStatus","Payment Status"],["status","Status"]]},
