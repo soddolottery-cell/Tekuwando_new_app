@@ -149,6 +149,7 @@ data class PaymentEvidenceSubmissionRequest(
         result = 31 * result + fileName.hashCode()
         result = 31 * result + mimeType.hashCode()
         result = 31 * result + bankReference.hashCode()
+        result = 31 * result + paymentAttemptId.hashCode()
         result = 31 * result + (amount?.hashCode() ?: 0)
         result = 31 * result + ethiopianMonth
         result = 31 * result + ethiopianYear
