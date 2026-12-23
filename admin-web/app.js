@@ -316,7 +316,7 @@
   }
   function validEthiopianPhone(value) {
     const compact = String(value || "").replace(/[\s()-]/g,"");
-    return /^09\\d{8}$/.test(compact);
+    return /^09\d{8}$/.test(compact);
   }
   async function findDuplicateStudentPhone(phone) {
     let pageToken = null, pages = 0;
@@ -351,7 +351,7 @@
     if(name.length<2||name.length>100){errorBox.textContent="Enter the student's full name (2–100 characters).";return;}
     if(!["MALE","FEMALE","OTHER"].includes(gender)){errorBox.textContent="Select a valid gender.";return;}
     if(!dateOfBirth||Number.isNaN(Date.parse(dateOfBirth))||new Date(dateOfBirth+"T00:00:00")>new Date()){errorBox.textContent="Enter a valid date of birth that is not in the future.";return;}
-    if(!/^09\\d{8}$/.test(phone)){errorBox.textContent="Enter an Ethiopian mobile number in 09XXXXXXXX format.";return;}
+    if(!/^09\d{8}$/.test(phone)){errorBox.textContent="Enter an Ethiopian mobile number in 09XXXXXXXX format.";return;}
     if(!["WHITE","YELLOW","GREEN","BLUE","RED","BLACK"].includes(currentBelt)){errorBox.textContent="Select a valid starting belt.";return;}
     if(emergencyPhone&&!validEthiopianPhone(emergencyPhone)){errorBox.textContent="Enter a valid emergency phone number or leave it blank.";return;}
     if(emergencyContact.length>100||notes.length>1000){errorBox.textContent="Emergency contact name must be 100 characters or fewer and notes 1,000 characters or fewer.";return;}
