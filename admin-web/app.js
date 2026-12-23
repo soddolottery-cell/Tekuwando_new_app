@@ -174,8 +174,8 @@
       const rows = unwrapList(body, cfg.keys);
       state.nextPageToken = page === "students" ? (body.nextPageToken || body.data?.nextPageToken || null) : null;
       state.cache[page] = rows;
-      renderDataTable(cfg, rows);
-      if (page === "payments") loadPaymentAccounts();
+      if (page === "payments") { renderPayments(rows); loadPaymentAccounts(); }
+      else renderDataTable(cfg, rows);
       if (page === "applications") updateBadge(rows.filter(x => String(x.status || "PENDING").toUpperCase() === "PENDING").length);
     } catch (err) {
       $("pageBody").innerHTML = '<div class="page-error">'+esc(err.message)+'<p>Confirm that this route is deployed on the production Worker and that your staff role has permission.</p></div>';
@@ -186,6 +186,36 @@
     badge.textContent = String(count);
     badge.classList.toggle("hidden", !count);
   }
+
+  const PAYMENT_TABS=["ALL","PENDING","PAID","UNPAID","REJECTED"];
+  function paymentStatus(row){const s=String(row.status||"").toUpperCase();return s==="VERIFIED"||s==="PAID"?"PAID":s==="REJECTED"?"REJECTED":s==="PENDING"||s==="SUBMITTED"?"PENDING":s||"UNPAID";}
+  function paymentPill(s){const v=paymentStatus({status:s});return '<span class="payment-status status-'+v.toLowerCase()+'">'+v+'</span>';}
+  function renderPayments(rows){
+    const body=$("pageBody"),current=state.paymentTab||"ALL";
+    const tabs=PAYMENT_TABS.map(t=>'<button type="button" class="filter-tab '+(current===t?"active":"")+'" data-payment-tab="'+t+'">'+(t==="ALL"?"All":t[0]+t.slice(1).toLowerCase())+'</button>').join("");
+    const paid=rows.filter(x=>paymentStatus(x)==="PAID"),pending=rows.filter(x=>paymentStatus(x)==="PENDING");
+    const now=new Date(),collected=paid.filter(x=>{const d=Date.parse(x.verifiedAt||x.reviewedAt||x.submittedAt||"");return Number.isFinite(d)&&new Date(d).getMonth()===now.getMonth()&&new Date(d).getFullYear()===now.getFullYear();}).reduce((n,x)=>n+Number(x.amountETB??x.amount??0),0);
+    body.innerHTML='<div class="payment-summary-grid"><article class="panel"><span class="subtle">Collected this month</span><strong>'+collected.toLocaleString()+' ETB</strong></article><article class="panel"><span class="subtle">Pending verification</span><strong>'+pending.length+'</strong></article><article class="panel"><span class="subtle">Unpaid students</span><strong>—</strong><small>Requires complete active-student and billing-period reconciliation</small></article></div>'+
+      '<div class="payment-toolbar"><div class="filter-tabs">'+tabs+'</div><div class="payment-filters"><input id="paymentSearch" type="search" placeholder="Search student, ID, reference"><label>From <input id="paymentFrom" type="date"></label><label>To <input id="paymentTo" type="date"></label><button class="primary-btn compact" id="addPaymentButton" type="button">＋ Add Payment</button></div></div><div id="paymentTable"></div>';
+    function apply(){
+      const q=String($("paymentSearch").value||"").toLowerCase(),from=$("paymentFrom").value,to=$("paymentTo").value;
+      const filtered=rows.filter(x=>{const s=paymentStatus(x),date=String(x.submittedAt||"").slice(0,10);if(current!=="ALL"&&s!==current)return false;if(q&&!([x.studentName,x.payerStudentName,x.studentId,x.bankReference,x.transactionReference,x.submissionId].some(v=>String(v||"").toLowerCase().includes(q))))return false;if(from&&date<from)return false;if(to&&date>to)return false;return true;});
+      const cols=[["studentId","Student ID"],["studentName","Student"],["amount","Amount (ETB)"],["billingPeriod","Period"],["paymentMethod","Method"],["bankReference","Reference"],["submittedAt","Submitted"]],keys=cols.filter(([k])=>filtered.some(x=>x[k]!=null));
+      $("paymentTable").innerHTML=filtered.length?'<div class="table-wrap"><table><thead><tr>'+keys.map(x=>"<th>"+x[1]+"</th>").join("")+"<th>Status</th><th>Actions</th></tr></thead><tbody>"+filtered.map(x=>{const id=x.submissionId||x.id,st=paymentStatus(x);return "<tr>"+keys.map(([k])=>"<td>"+esc(x[k]??"—")+"</td>").join("")+"<td>"+paymentPill(st)+"</td><td><div class=\"row-actions\"><button class=\"outline-btn\" data-payment-details=\""+esc(id)+"\">Open</button>"+(x.contentType?'<button class="outline-btn" data-evidence="'+esc(id)+'">Receipt</button>':"")+(st==="PENDING"?'<button class="outline-btn" data-review="payment" data-decision="approve" data-id="'+esc(id)+'">Verify</button><button class="outline-btn" data-review="payment" data-decision="reject" data-id="'+esc(id)+'">Reject</button>':"")+"</div></td></tr>";}).join("")+"</tbody></table></div>":'<div class="panel empty-state">No payments match these filters.</div>';
+      $("paymentTable").querySelectorAll("[data-payment-details]").forEach(b=>b.addEventListener("click",()=>{const x=rows.find(r=>String(r.submissionId||r.id)===b.dataset.paymentDetails);if(x)showRecordDialog("Payment details",x);}));
+      $("paymentTable").querySelectorAll("[data-evidence]").forEach(b=>b.addEventListener("click",()=>openPaymentEvidence(b.dataset.evidence)));
+      $("paymentTable").querySelectorAll("[data-review]").forEach(b=>b.addEventListener("click",()=>reviewPayment(b)));
+    }
+    body.querySelectorAll("[data-payment-tab]").forEach(b=>b.addEventListener("click",()=>{state.paymentTab=b.dataset.paymentTab;renderPayments(rows);}));
+    ["paymentSearch","paymentFrom","paymentTo"].forEach(id=>$(id).addEventListener("input",apply));$("addPaymentButton").addEventListener("click",openManualPayment);apply();
+  }
+  async function openPaymentEvidence(id){const w=window.open("about:blank","_blank");if(!w){showNotice("Allow pop-ups to view receipt evidence.",true);return;}try{const r=await fetch(API_BASE+"/admin/payment-submissions/"+encodeURIComponent(id)+"/evidence",{headers:{Authorization:"Bearer "+state.token}});if(!r.ok)throw new Error("Receipt unavailable ("+r.status+")");const blob=await r.blob();w.location.href=URL.createObjectURL(blob);}catch(e){w.close();showNotice(e.message,true);}}
+  async function reviewPayment(button){const id=button.dataset.id,decision=button.dataset.decision;let note="";if(decision==="reject"){note=window.prompt("Reason for rejecting this payment (required):");if(note===null)return;if(!note.trim()){showNotice("A rejection reason is required.",true);return;}}if(!window.confirm(decision==="approve"?"Verify this payment?":"Reject this payment?"))return;button.disabled=true;try{await request("/admin/payment-submissions/"+encodeURIComponent(id)+"/decision",{method:"POST",body:JSON.stringify({decision:decision==="approve"?"APPROVE":"REJECT",note})});showNotice(decision==="approve"?"Payment verified.":"Payment rejected.");const b=await request("/admin/payment-submissions"),list=unwrapList(b,["submissions","payments"]);state.cache.payments=list;renderPayments(list);}catch(e){showNotice(e.message,true);button.disabled=false;}}
+  function openManualPayment(){$("manualPaymentForm").reset();$("manualPaymentError").textContent="";$("manualPaymentDate").value=new Date().toISOString().slice(0,10);$("manualPaymentDialog").classList.remove("hidden");$("manualPaymentDialog").setAttribute("aria-hidden","false");}
+  function closeManualPayment(){$("manualPaymentDialog")?.classList.add("hidden");$("manualPaymentDialog")?.setAttribute("aria-hidden","true");}
+  $("manualPaymentClose")?.addEventListener("click",closeManualPayment);$("manualPaymentCancel")?.addEventListener("click",closeManualPayment);
+  $("manualPaymentForm")?.addEventListener("submit",async e=>{e.preventDefault();const error=$("manualPaymentError"),btn=$("manualPaymentSave"),payload={studentId:$("manualStudentId").value.trim(),amountETB:Number($("manualAmount").value),billingYear:Number($("manualYear").value),billingMonth:Number($("manualMonth").value),paymentMethod:$("manualMethod").value,bankReference:$("manualReference").value.trim(),paymentDate:$("manualPaymentDate").value,notes:$("manualNotes").value.trim()};if(!/^\d{5}$/.test(payload.studentId)){error.textContent="Enter the five-digit student ID.";return;}if(!window.confirm("Record this as a manually verified payment? This action marks it PAID immediately."))return;btn.disabled=true;try{await request("/admin/payment-submissions/manual",{method:"POST",body:JSON.stringify(payload)});closeManualPayment();showNotice("Manual payment recorded and marked PAID.");const b=await request("/admin/payment-submissions"),list=unwrapList(b,["submissions","payments"]);state.cache.payments=list;renderPayments(list);}catch(err){error.textContent=err.message;}finally{btn.disabled=false;}});
+
   function renderDataTable(cfg, rows) {
     const body = $("pageBody");
     if (!rows.length) { body.innerHTML = '<div class="panel empty-state">No records were returned by this endpoint.</div>'; return; }
