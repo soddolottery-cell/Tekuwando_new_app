@@ -152,7 +152,7 @@
   const pageConfig = {
     students:{title:"Student records",desc:"Search and review student profiles.",endpoint:"/students?limit=100",keys:["students","items"],columns:[["student_id","Student ID"],["studentId","Student ID"],["full_name","Full name"],["fullName","Full name"],["gender","Gender"],["belt","Belt"],["status","Status"],["training_group","Group"],["trainingGroup","Group"]]},
     applications:{title:"Student applications",desc:"Review student self-registration requests.",endpoint:"/admin/student-applications",keys:["applications"],columns:[["fullName","Applicant"],["name","Applicant"],["phone","Phone"],["dateOfBirth","Date of birth"],["gender","Gender"],["status","Status"],["submittedAt","Submitted"]]},
-    payments:{title:"Payment verification",desc:"Review submitted payment evidence.",endpoint:"/admin/payment-submissions",keys:["submissions","payments"],columns:[["studentId","Student ID"],["studentName","Student"],["beneficiary_student_id","Student ID"],["beneficiary_name","Student"],["amount","Amount (ETB)"],["bankReference","Reference"],["ethiopian_month","E.C. month"],["ethiopian_year","E.C. year"],["status","Status"],["submittedAt","Submitted"]]},
+    payments:{title:"Payment verification",desc:"Review submitted payment evidence.",endpoint:"/admin/payment-submissions",keys:["submissions","payments"],columns:[["studentId","Student ID"],["studentName","Student"],["beneficiary_student_id","Student ID"],["beneficiary_name","Student"],["amount","Amount (ETB)"],["bankReference","Reference"],["ethiopian_month","E.C. month"],["ethiopian_year","E.C. year"],["recipientName","Recipient name"],["recipient_name","Recipient name"],["recipientAccount","Recipient account"],["recipientAccountNumber","Recipient account"],["recipientBank","Recipient bank"],["recipientPhone","Recipient phone"],["senderName","Sender"],["paymentMethod","Method"],["transactionReference","Transaction reference"],["status","Status"],["submittedAt","Submitted"]]},
     attendance:{title:"Attendance",desc:"Training attendance records returned by the academy API.",endpoint:"/admin/attendance",keys:["attendance","records"],columns:[["studentId","Student ID"],["studentName","Student"],["sessionDate","Date"],["session_date","Date"],["sessionName","Session"],["status","Status"],["recordedBy","Recorded by"]]},
     exams:{title:"Exams & belts",desc:"Online exam management data.",endpoint:"/admin/exams",keys:["exams"],columns:[["title","Exam"],["category","Category"],["targetBelt","Target belt"],["startAt","Starts"],["closeAt","Closes"],["isPublished","Published"],["isClosed","Closed"]]},
     staff:{title:"Staff & coaches",desc:"Academy staff directory.",endpoint:"/admin/staff",keys:["staff","members"],columns:[["name","Name"],["email","Email"],["phone","Phone"],["role","Role"],["specialization","Specialization"],["is_active","Active"]]},
@@ -219,7 +219,7 @@
       if (record) showRecordDialog("Payment submission details",record);
       else showNotice("Payment details are not available in loaded records.",true);
     }));
-    $("exportStudents")?.addEventListener("click",()=>exportStudentCsv(rows));
+    $("exportStudents")?.addEventListener("click",async event=>{const button=event.currentTarget;button.disabled=true;button.textContent="Preparing…";try{await exportStudentCsv(rows);}catch(error){showNotice("Student export failed: "+error.message,true);}finally{button.disabled=false;button.textContent="Download student CSV";}});
     body.querySelectorAll("[data-evidence]").forEach(button => button.addEventListener("click", async () => {
       const id = button.dataset.evidence;
       const preview = window.open("about:blank","_blank");
@@ -304,17 +304,25 @@
   function closeRecordDialog() {
     $("recordDialog")?.classList.add("hidden"); $("recordDialog")?.setAttribute("aria-hidden","true");
   }
-  function exportStudentCsv(rows) {
-    if (!rows.length) { showNotice("No loaded student records to export.",true); return; }
-    const columns = ["student_id","studentId","full_name","fullName","name","gender","date_of_birth","dateOfBirth","belt","status","training_group","trainingGroup"];
-    const keys = [...new Set(columns.filter(key => rows.some(row => Object.prototype.hasOwnProperty.call(row,key))))];
-    if (!keys.length) { showNotice("Student fields are not available for export.",true); return; }
+  async function exportStudentCsv(initialRows) {
+    if (!initialRows.length) { showNotice("No student records are available to export.",true); return; }
+    let rows = initialRows.slice(), token = state.nextPageToken, pages = 0;
+    while (token && pages < 100) {
+      const body = await request("/students?limit=100&pageToken="+encodeURIComponent(token));
+      rows = rows.concat(unwrapList(body,["students"]));
+      token = body.nextPageToken || null; pages++;
+    }
+    if (token) throw new Error("Export stopped after 10,000 records. Refine the export or contact support.");
+    const preferred = ["student_id","studentId","full_name","fullName","name","gender","date_of_birth","dateOfBirth","belt","status","training_group","trainingGroup"];
+    const keys = [...new Set(preferred.filter(key => rows.some(row => Object.prototype.hasOwnProperty.call(row,key))))];
+    if (!keys.length) throw new Error("Student fields are not available for export.");
     const quote = value => '"' + String(value ?? "").replace(/"/g,'""') + '"';
     const csv = [keys.map(quote).join(","),...rows.map(row=>keys.map(key=>quote(row[key])).join(","))].join("\r\n");
     const blob = new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});
     const url = URL.createObjectURL(blob), link = document.createElement("a");
-    link.href = url; link.download = "biruk-world-students-loaded.csv"; document.body.appendChild(link); link.click(); link.remove();
+    link.href = url; link.download = "biruk-world-students.csv"; document.body.appendChild(link); link.click(); link.remove();
     window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+    showNotice("Student CSV downloaded ("+rows.length+" records). Contact and guardian details are excluded from this standard export.");
   }
   function renderDistribution(stats) {
     const target = $("distributionContent");
