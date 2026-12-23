@@ -137,6 +137,23 @@
       </form>
     </div>
   </section>
+  <section id="beltUpgradeDialog" class="record-dialog hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="beltUpgradeTitle">
+    <div class="record-dialog-card student-form-card">
+      <div class="record-dialog-head"><div><p class="eyebrow">BELT PROMOTION</p><h2 id="beltUpgradeTitle">Upgrade student belt</h2></div><button id="beltUpgradeClose" class="outline-btn" type="button">Close</button></div>
+      <p id="beltUpgradeStudent" class="subtle"></p>
+      <form id="beltUpgradeForm" novalidate>
+        <div class="student-form-grid">
+          <div class="form-field"><label for="beltUpgradeNew">New belt *</label><select id="beltUpgradeNew" required></select></div>
+          <div class="form-field"><label for="beltUpgradeExamDate">Exam date *</label><input id="beltUpgradeExamDate" type="date" required></div>
+          <div class="form-field full-span"><label for="beltUpgradeExaminer">Examiner name *</label><input id="beltUpgradeExaminer" maxlength="100" required></div>
+          <div class="form-field full-span"><label for="beltUpgradeNotes">Notes</label><textarea id="beltUpgradeNotes" rows="3" maxlength="500"></textarea></div>
+          <div class="form-field full-span"><label><input id="beltUpgradeOverride" type="checkbox"> I confirm an override (skip or downgrade) is authorized.</label></div>
+        </div>
+        <p id="beltUpgradeError" class="form-error" role="alert"></p>
+        <div class="student-form-actions"><button id="beltUpgradeSave" class="primary-btn compact" type="submit">Confirm upgrade</button><button id="beltUpgradeCancel" class="outline-btn" type="button">Cancel</button></div>
+      </form>
+    </div>
+  </section>
   <script src="./app.js" defer></script>
 </body>
 </html>
