@@ -116,6 +116,7 @@ data class PaymentEvidenceSubmissionRequest(
     val fileName: String,
     val mimeType: String,
     val bankReference: String,
+    val paymentAttemptId: String,
     val amount: Double?,
     val ethiopianMonth: Int,
     val ethiopianYear: Int,
@@ -132,6 +133,7 @@ data class PaymentEvidenceSubmissionRequest(
             fileName == other.fileName &&
             mimeType == other.mimeType &&
             bankReference == other.bankReference &&
+            paymentAttemptId == other.paymentAttemptId &&
             amount == other.amount &&
             ethiopianMonth == other.ethiopianMonth &&
             ethiopianYear == other.ethiopianYear &&
