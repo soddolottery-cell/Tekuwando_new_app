@@ -95,6 +95,26 @@
       <div id="recordDialogContent"></div>
     </div>
   </section>
+  <section id="studentRegistrationDialog" class="record-dialog hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="studentRegistrationTitle">
+    <div class="record-dialog-card student-form-card">
+      <div class="record-dialog-head"><div><p class="eyebrow">STUDENT MANAGEMENT</p><h2 id="studentRegistrationTitle">Register a student</h2></div><button id="studentRegistrationClose" class="outline-btn" type="button">Close</button></div>
+      <p class="subtle">Enter the student's details. The academy API is responsible for creating the student ID and recording the authenticated administrator.</p>
+      <form id="studentRegistrationForm" novalidate>
+        <div class="student-form-grid">
+          <div class="form-field full-span"><label for="studentNameInput">Full name *</label><input id="studentNameInput" name="name" autocomplete="name" maxlength="100" required></div>
+          <div class="form-field"><label for="studentGenderInput">Gender *</label><select id="studentGenderInput" name="gender" required><option value="">Select gender</option><option value="MALE">Male</option><option value="FEMALE">Female</option><option value="OTHER">Other</option></select></div>
+          <div class="form-field"><label for="studentDobInput">Date of birth *</label><input id="studentDobInput" name="dateOfBirth" type="date" required></div>
+          <div class="form-field"><label for="studentPhoneInput">Phone number *</label><input id="studentPhoneInput" name="phone" type="tel" inputmode="tel" placeholder="09XXXXXXXX" maxlength="20" required></div>
+          <div class="form-field"><label for="studentBeltInput">Current belt *</label><select id="studentBeltInput" name="currentBelt" required><option value="">Select belt</option><option value="WHITE">White</option><option value="YELLOW">Yellow</option><option value="GREEN">Green</option><option value="BLUE">Blue</option><option value="RED">Red</option><option value="BLACK">Black</option></select></div>
+          <div class="form-field"><label for="studentEmergencyNameInput">Emergency contact name</label><input id="studentEmergencyNameInput" name="emergencyContact" maxlength="100"></div>
+          <div class="form-field"><label for="studentEmergencyPhoneInput">Emergency contact phone</label><input id="studentEmergencyPhoneInput" name="emergencyPhone" type="tel" inputmode="tel" placeholder="09XXXXXXXX" maxlength="20"></div>
+          <div class="form-field full-span"><label for="studentNotesInput">Notes</label><textarea id="studentNotesInput" name="notes" rows="3" maxlength="1000" placeholder="Optional notes for the student's record"></textarea></div>
+        </div>
+        <p id="studentRegistrationError" class="form-error" role="alert"></p>
+        <div class="student-form-actions"><button id="studentRegistrationSubmit" class="primary-btn compact" type="submit">Register student</button><button class="outline-btn" type="button" id="studentRegistrationCancel" onclick="document.getElementById('studentRegistrationClose').click()">Cancel</button></div>
+      </form>
+    </div>
+  </section>
   <script src="./app.js" defer></script>
 </body>
 </html>
