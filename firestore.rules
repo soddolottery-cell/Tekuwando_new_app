@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function activeAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/userRoles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.role == 'ADMIN'
+        && get(/databases/$(database)/documents/userRoles/$(request.auth.uid)).data.status == 'ACTIVE';
+    }
+
+    // Academy records are never publicly readable. Admin browser reads, if
+    // performed directly through the Firebase client SDK, require an active
+    // role document. All mutations must go through the authenticated Worker.
+    match /students/{studentId} {
+      allow read: if activeAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /paymentSubmissions/{submissionId} {
+      allow read: if activeAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /paymentPeriodLocks/{lockId} {
+      allow read: if activeAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /studentApplications/{applicationId} {
+      allow read: if activeAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /studentBeltHistory/{historyId} {
+      allow read: if activeAdmin();
+      allow create, update, delete: if false;
+    }
+
+    match /auditLogs/{logId} {
+      allow read: if activeAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Deny every other client SDK operation unless a collection is
+    // explicitly reviewed and added above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
