@@ -42,4 +42,4 @@ A true academy-wide KPI dashboard needs a server-authoritative aggregate endpoin
 
 
 ## Current role-access gate
-The Android role model recognizes several staff roles, but the checked-in Cloudflare Worker reference currently documents the `/admin/*` routes as administrator-only and its helper recognizes `ADMIN`, `SUPER_ADMIN`, and `ACADEMY_ADMIN`. Until the deployed Worker is inspected and its live permissions are confirmed, this web portal only admits those three roles. Browser-side navigation is an additional usability gate; the Worker must continue enforcing authorization on every request.
+The deployed Cloudflare Worker source was inspected through the Cloudflare account API and reports version `1.11.1`. Its live `ALLOWED_ROLES` list is `ADMIN`, `COACH`, `REGISTRATION_OFFICER`, and `STUDENT_ADMIN`; the portal currently admits only `ADMIN` for its full administrative workspace. The other staff roles have narrower or route-specific permissions and are not granted access to this full portal. The Worker remains the security authority and must enforce authorization on every request; browser-side navigation is only an additional usability gate.
