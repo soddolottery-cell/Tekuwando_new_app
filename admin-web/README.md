@@ -39,3 +39,7 @@ A true academy-wide KPI dashboard needs a server-authoritative aggregate endpoin
 - Health notes, guardian details, addresses and other sensitive fields must not be included in default lists or exports.
 - All protected operations must be authorized by the API.
 - Logout clears the tab session.
+
+
+## Current role-access gate
+The Android role model recognizes several staff roles, but the checked-in Cloudflare Worker reference currently documents the `/admin/*` routes as administrator-only and its helper recognizes `ADMIN`, `SUPER_ADMIN`, and `ACADEMY_ADMIN`. Until the deployed Worker is inspected and its live permissions are confirmed, this web portal only admits those three roles. Browser-side navigation is an additional usability gate; the Worker must continue enforcing authorization on every request.
