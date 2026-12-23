@@ -333,10 +333,10 @@
     if(!editingStudent?.studentId){error.textContent="Student ID is missing. Reload this profile.";return;}
     const next={name:$("editStudentName").value.trim(),phone:$("editStudentPhone").value.trim(),emergencyContact:$("editEmergencyContact").value.trim(),emergencyPhone:$("editEmergencyPhone").value.trim(),gender:$("editStudentGender").value,dateOfBirth:$("editStudentDob").value,status:$("editStudentStatus").value,notes:$("editStudentNotes").value.trim()};
     if(next.name.length<2||next.name.length>100){error.textContent="Name must contain 2–100 characters.";return;}
-    if(!/^09\\d{8}$/.test(next.phone)){error.textContent="Enter a phone number in 09XXXXXXXX format.";return;}
+    if(!/^09\d{8}$/.test(next.phone)){error.textContent="Enter a phone number in 09XXXXXXXX format.";return;}
     if(next.emergencyPhone&&!/^09\\d{8}$/.test(next.emergencyPhone)){error.textContent="Emergency phone must use 09XXXXXXXX format.";return;}
     if(!["MALE","FEMALE","OTHER"].includes(next.gender)){error.textContent="Select a valid gender.";return;}
-    if(!next.dateOfBirth||!/^\\d{4}-\\d{2}-\\d{2}$/.test(next.dateOfBirth)||new Date(next.dateOfBirth+"T00:00:00")>new Date()){error.textContent="Enter a valid date of birth.";return;}
+    if(!next.dateOfBirth||!/^\d{4}-\d{2}-\d{2}$/.test(next.dateOfBirth)||new Date(next.dateOfBirth+"T00:00:00")>new Date()){error.textContent="Enter a valid date of birth.";return;}
     if(!["ACTIVE","INACTIVE","SUSPENDED"].includes(next.status)){error.textContent="Select a valid status.";return;}
     if(next.notes.length>500||next.emergencyContact.length>500||next.emergencyPhone.length>20){error.textContent="One or more fields exceed the allowed length.";return;}
     const changes=Object.keys(next).filter(key=>String(editingStudent[key]??"")!==String(next[key]??""));
