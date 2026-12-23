@@ -153,7 +153,7 @@
     } else loadPage(page);
   }
   const pageConfig = {
-    students:{title:"Student records",desc:"Search and review student profiles.",endpoint:"/students?limit=100",keys:["students","items"],columns:[["student_id","Student ID"],["studentId","Student ID"],["full_name","Full name"],["fullName","Full name"],["gender","Gender"],["belt","Belt"],["status","Status"],["training_group","Group"],["trainingGroup","Group"]]},
+    students:{title:"Student records",desc:"Search and review student profiles.",endpoint:"/students?limit=100",keys:["students","items"],columns:[["studentId","Student ID"],["student_id","Student ID"],["name","Name"],["full_name","Name"],["fullName","Name"],["gender","Gender"],["currentBelt","Belt"],["belt","Belt"],["status","Status"]]},
     applications:{title:"Student applications",desc:"Review student self-registration requests.",endpoint:"/admin/student-applications",keys:["applications"],columns:[["fullName","Applicant"],["name","Applicant"],["phone","Phone"],["dateOfBirth","Date of birth"],["gender","Gender"],["status","Status"],["submittedAt","Submitted"]]},
     payments:{title:"Payment verification",desc:"Review submitted payment evidence.",endpoint:"/admin/payment-submissions",keys:["submissions","payments"],columns:[["studentId","Student ID"],["studentName","Student"],["beneficiary_student_id","Student ID"],["beneficiary_name","Student"],["amount","Amount (ETB)"],["bankReference","Reference"],["ethiopian_month","E.C. month"],["ethiopian_year","E.C. year"],["recipientName","Recipient name"],["recipient_name","Recipient name"],["recipientAccount","Recipient account"],["recipientAccountNumber","Recipient account"],["recipientBank","Recipient bank"],["recipientPhone","Recipient phone"],["senderName","Sender"],["paymentMethod","Method"],["transactionReference","Transaction reference"],["status","Status"],["submittedAt","Submitted"]]},
     attendance:{title:"Attendance",desc:"Training attendance records returned by the academy API.",endpoint:"/admin/attendance",keys:["attendance","records"],columns:[["studentId","Student ID"],["studentName","Student"],["sessionDate","Date"],["session_date","Date"],["sessionName","Session"],["status","Status"],["recordedBy","Recorded by"]]},
@@ -302,6 +302,8 @@
     const modal = $("studentRegistrationDialog");
     if (!modal) { showNotice("Student registration form is unavailable. Refresh the portal.",true); return; }
     $("studentRegistrationForm").reset();
+    $("studentBeltInput").value = "WHITE";
+    $("studentRegistrationDateInput").value = new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric"}).format(new Date());
     $("studentRegistrationError").textContent = "";
     modal.classList.remove("hidden");
     modal.setAttribute("aria-hidden","false");
@@ -314,7 +316,22 @@
   }
   function validEthiopianPhone(value) {
     const compact = String(value || "").replace(/[\s()-]/g,"");
-    return /^(?:\+2519\d{8}|\+2517\d{8}|09\d{8}|07\d{8}|9\d{8}|7\d{8})$/.test(compact);
+    return /^09\\d{8}$/.test(compact);
+  }
+  async function findDuplicateStudentPhone(phone) {
+    let pageToken = null, pages = 0;
+    const normalized = String(phone || "").replace(/\D/g,"");
+    do {
+      const path = "/students?limit=100" + (pageToken ? "&pageToken="+encodeURIComponent(pageToken) : "");
+      const result = await request(path);
+      const students = unwrapList(result,["students"]);
+      const match = students.find(student => String(student.phone || "").replace(/\D/g,"") === normalized);
+      if (match) return match;
+      pageToken = result.nextPageToken || result.data?.nextPageToken || null;
+      pages++;
+    } while (pageToken && pages < 100);
+    if (pageToken) throw new Error("Could not complete duplicate-phone check. Please retry or ask support.");
+    return null;
   }
   $("studentRegistrationClose")?.addEventListener("click",closeStudentRegistration);
   $("studentRegistrationCancel")?.addEventListener("click",closeStudentRegistration);
@@ -334,15 +351,21 @@
     if(name.length<2||name.length>100){errorBox.textContent="Enter the student's full name (2–100 characters).";return;}
     if(!["MALE","FEMALE","OTHER"].includes(gender)){errorBox.textContent="Select a valid gender.";return;}
     if(!dateOfBirth||Number.isNaN(Date.parse(dateOfBirth))||new Date(dateOfBirth+"T00:00:00")>new Date()){errorBox.textContent="Enter a valid date of birth that is not in the future.";return;}
-    if(!validEthiopianPhone(phone)){errorBox.textContent="Enter a valid Ethiopian phone number (for example, 09XXXXXXXX or +2519XXXXXXXX).";return;}if(!["WHITE","YELLOW","GREEN","BLUE","RED","BLACK"].includes(currentBelt)){errorBox.textContent="Select the student's current belt.";return;}
+    if(!/^09\\d{8}$/.test(phone)){errorBox.textContent="Enter an Ethiopian mobile number in 09XXXXXXXX format.";return;}
+    if(!["WHITE","YELLOW","GREEN","BLUE","RED","BLACK"].includes(currentBelt)){errorBox.textContent="Select a valid starting belt.";return;}
     if(emergencyPhone&&!validEthiopianPhone(emergencyPhone)){errorBox.textContent="Enter a valid emergency phone number or leave it blank.";return;}
     if(emergencyContact.length>100||notes.length>1000){errorBox.textContent="Emergency contact name must be 100 characters or fewer and notes 1,000 characters or fewer.";return;}
     const payload={name,gender,dateOfBirth,phone,currentBelt,emergencyContact,emergencyPhone,notes};
-    submit.disabled=true;submit.textContent="Registering…";
+    submit.disabled=true;submit.textContent="Checking phone…";
     try{
-      await request("/students",{method:"POST",body:JSON.stringify(payload)});
+      const duplicate = await findDuplicateStudentPhone(phone);
+      if (duplicate) throw new Error("This phone number is already registered to "+(duplicate.name || "a student")+" (ID "+(duplicate.studentId || "unknown")+"). Use a different phone number.");
+      submit.textContent="Registering…";
+      const result = await request("/students",{method:"POST",body:JSON.stringify(payload)});
+      const created = result.student || result.data?.student || {};
+      const studentId = result.studentId || created.studentId || "";
       closeStudentRegistration();
-      showNotice("Student registration submitted successfully.");
+      showNotice("Student registered successfully"+(studentId ? " — Student ID: "+studentId : "")+".");
       await loadPage("students");
     }catch(error){
       errorBox.textContent=error.message||"Student registration failed. Please try again.";
