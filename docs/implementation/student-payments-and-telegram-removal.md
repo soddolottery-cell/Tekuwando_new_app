@@ -78,3 +78,18 @@ The app must retrieve the active payment destination from the server-side academ
 - Do not remove the Telegram webhook/photo-ingestion code yet. Although the student app already retrieves photos natively, the repository still needs an authenticated Android-native photo upload path confirmed end-to-end, and existing admin photo management must be regression-tested first.
 - Do not hard-code the CBE account in the app. Verify the configured server-side payment account before enabling the student payment screen.
 - No production data, live account settings, secrets, webhook configuration, or deployment have been changed by this audit.
+## Implementation progress (23 December 2026)
+
+- Added authenticated `POST /student/payment-attempts` to the Firestore payment route. It validates the student, beneficiary, billing period and existing active-period submissions, then persists a server-timed attempt with a 30-minute expiry.
+- Updated Firestore payment evidence submission to require the attempt ID, validate payer/beneficiary/period/expiry, and bind the submission document ID to the attempt ID so a network retry cannot create a second submission for that attempt.
+- The submission remains `pending`; this change does not approve or mark payments as paid.
+- The deployed Cloudflare Worker architecture was inspected read-only. The currently deployed Worker has no D1 binding, so Firestore is the active backend path for the live service. The repository's dormant D1 fallback still needs parity if it is used in another environment.
+- Android has not yet been wired to create and send the attempt ID. Until that client change is complete, the new backend enforcement is not compatible with the current app's payment submission request. Do not deploy this backend change by itself.
+- No Worker deployment, Firestore migration, live payment-account edit, or Telegram webhook change was performed.
+
+### Remaining before deployment
+1. Add Android API/model/repository support for creating a payment attempt and attaching its ID to multipart and JSON evidence submissions.
+2. Start the 30-minute timer before the student leaves the app to make the CBE transfer; show server-derived remaining time and expiry state.
+3. Verify receipt persistence in R2 and payment submission visibility in the admin portal.
+4. Add tests for attempt ownership, period/beneficiary mismatch, expiry, duplicate retries and existing active-period locks.
+5. Confirm photo upload/retrieval and admin photo management, then remove only the obsolete Telegram student workflow.
