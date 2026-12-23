@@ -1,0 +1,41 @@
+# Biruk World Taekwondo — Admin Web Portal
+
+This directory is the web frontend foundation for the academy management portal.
+
+## Compatibility decisions
+- Existing Android application remains unchanged.
+- Existing production API base URL is reused: `https://biruk-taekwondo-api.biruktesfa8181.workers.dev/`.
+- Authentication uses the existing staff endpoint `POST /auth/login` with `{ email, password }`.
+- The web client sends the returned token as `Authorization: Bearer <token>`.
+- No database schema, migration, or existing API contract is changed by this frontend.
+- API permissions must remain authoritative on the Worker. Hiding a page in the browser is not a security boundary.
+
+## Existing API routes referenced by the Android client
+- `GET /health`
+- `GET /students?page=&limit=&search=&status=`
+- `GET /students/:studentId`
+- `POST /students`
+- `PATCH /students/:studentId`
+- `GET /admin/student-applications`
+- `POST /admin/student-applications/:applicationId/approve`
+- `POST /admin/student-applications/:applicationId/reject`
+- `GET /admin/payment-submissions`
+- `GET /admin/payment-submissions/:submissionId/evidence`
+- `POST /admin/payment-submissions/:submissionId/decision`
+- `GET /admin/attendance`, `POST /admin/attendance`
+- `GET /admin/staff`, `POST /admin/staff`, `PATCH /admin/staff/:staffId`
+- `GET /admin/schedule`, `POST /admin/schedule`, `DELETE /admin/schedule/:scheduleId`
+- `GET /admin/exams` and the existing exam-management routes
+- `GET /admin/audit-logs`
+
+The presence of a route in the Android client or repository does not prove that the current production Worker has it deployed. The UI must show an explicit unavailable/error state instead of fabricating data.
+
+## Dashboard data policy
+A true academy-wide KPI dashboard needs a server-authoritative aggregate endpoint. The existing student list is paginated, so the browser must not calculate "total students" from one page. A future `GET /dashboard/summary` endpoint is a proposal only and must be reviewed against the deployed Worker and database before implementation.
+
+## Security and privacy
+- Session token is held in tab-scoped `sessionStorage`, not persistent local storage.
+- Never put API secrets, Firebase service-account credentials, or Telegram bot tokens in this frontend.
+- Health notes, guardian details, addresses and other sensitive fields must not be included in default lists or exports.
+- All protected operations must be authorized by the API.
+- Logout clears the tab session.
