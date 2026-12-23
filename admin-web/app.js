@@ -313,8 +313,8 @@
     modal?.setAttribute("aria-hidden","true");
   }
   function validEthiopianPhone(value) {
-    const compact = String(value || "").replace(/[\\s()-]/g,"");
-    return /^(?:\\+2519\\d{8}|\\+2517\\d{8}|09\\d{8}|07\\d{8}|9\\d{8}|7\\d{8})$/.test(compact);
+    const compact = String(value || "").replace(/[\s()-]/g,"");
+    return /^(?:\+2519\d{8}|\+2517\d{8}|09\d{8}|07\d{8}|9\d{8}|7\d{8})$/.test(compact);
   }
   $("studentRegistrationClose")?.addEventListener("click",closeStudentRegistration);
   $("studentRegistrationCancel")?.addEventListener("click",closeStudentRegistration);
@@ -334,7 +334,7 @@
     if(name.length<2||name.length>100){errorBox.textContent="Enter the student's full name (2–100 characters).";return;}
     if(!["MALE","FEMALE","OTHER"].includes(gender)){errorBox.textContent="Select a valid gender.";return;}
     if(!dateOfBirth||Number.isNaN(Date.parse(dateOfBirth))||new Date(dateOfBirth+"T00:00:00")>new Date()){errorBox.textContent="Enter a valid date of birth that is not in the future.";return;}
-    if(!validEthiopianPhone(phone)){errorBox.textContent="Enter a valid Ethiopian phone number (for example, 09XXXXXXXX or +2519XXXXXXXX).";return;}
+    if(!validEthiopianPhone(phone)){errorBox.textContent="Enter a valid Ethiopian phone number (for example, 09XXXXXXXX or +2519XXXXXXXX).";return;}if(!["WHITE","YELLOW","GREEN","BLUE","RED","BLACK"].includes(currentBelt)){errorBox.textContent="Select the student's current belt.";return;}
     if(emergencyPhone&&!validEthiopianPhone(emergencyPhone)){errorBox.textContent="Enter a valid emergency phone number or leave it blank.";return;}
     if(emergencyContact.length>100||notes.length>1000){errorBox.textContent="Emergency contact name must be 100 characters or fewer and notes 1,000 characters or fewer.";return;}
     const payload={name,gender,dateOfBirth,phone,currentBelt,emergencyContact,emergencyPhone,notes};
