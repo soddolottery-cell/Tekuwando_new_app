@@ -45,3 +45,17 @@ The production Worker accesses Firestore through its server credentials / Firest
 ## Backup
 
 The portal's session export is not a full database backup. A genuine backup needs a server-side export endpoint or scheduled export with access control, integrity checks, retention, and restore testing.
+
+
+## Critical remediation finding — exposed maintenance credential
+
+A production Worker source inspection found a hard-coded credential guarding a one-time Telegram webhook repair route. A credential embedded in Worker source is not a safe secret boundary and may be exposed through source/version access or logs. Treat that credential as compromised.
+
+Immediate actions required:
+1. Rotate/revoke the exposed credential and any related maintenance access.
+2. Remove the one-time maintenance route from the Worker entirely; do not replace it with another query-string secret.
+3. If webhook repair is needed again, use an authenticated, ADMIN-only operational endpoint or the Telegram Bot API from a controlled deployment/admin environment.
+4. Review Worker versions, source history, logs, and repository history for other embedded credentials. Store credentials only as Worker secrets.
+5. Verify the old route returns 404 after remediation and confirm the Telegram webhook remains configured.
+
+This finding is recorded for remediation; the live Worker has not been changed in this review. Do not consider the backend security-hardened until the credential is rotated and the route is removed.
