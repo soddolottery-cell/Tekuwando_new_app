@@ -216,7 +216,7 @@ test('8. Unauthorized request returns 401', async () => {
 });
 
 test('9 & 10. Pay for another student attributes payment to verified recipient with pending status and blocks duplicates', async () => {
-  const { executor, paymentSubmissions } = makeMockFirestore();
+  const { executor, paymentSubmissions, paymentAttempts } = makeMockFirestore();
   const url = new URL('https://biruk-taekwondo-api.biruktesfa8181.workers.dev/student/payment-evidence');
   const attemptUrl = new URL('https://biruk-taekwondo-api.biruktesfa8181.workers.dev/student/payment-attempts');
   const attemptReq = new Request(attemptUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ beneficiaryStudentId: '10001', ethiopianMonth: 3, ethiopianYear: 2019 }) });
