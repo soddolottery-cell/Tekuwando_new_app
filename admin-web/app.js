@@ -186,7 +186,34 @@
     for (const [key,label] of cfg.columns) if (rows.some(row => row && Object.prototype.hasOwnProperty.call(row,key)) && !keys.some(x=>x.key===key)) keys.push({key,label});
     if (!keys.length) { body.innerHTML = '<div class="panel empty-state">Records were returned, but their field names do not match the current display mapping. No data has been discarded.</div>'; return; }
     const tools = cfg.title === "Student records" ? '<div class="table-tools"><input id="localSearch" type="search" placeholder="Filter the loaded records…"><span class="subtle">'+rows.length+' loaded</span></div>' : '<div class="table-tools"><span class="subtle">'+rows.length+' records returned</span></div>';
-    body.innerHTML = tools + '<div class="table-wrap"><table><thead><tr>'+keys.map(k=>'<th>'+esc(k.label)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+keys.map(k=>'<td>'+((k.key==="status"||k.key==="is_active")?statusPill(row[k.key]):esc(row[k.key]))+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+    const reviewType = cfg.title === "Student applications" ? "application" : cfg.title === "Payment verification" ? "payment" : "";
+    const actionHeader = reviewType ? "<th>Review</th>" : "";
+    body.innerHTML = tools + '<div class="table-wrap"><table><thead><tr>'+keys.map(k=>'<th>'+esc(k.label)+'</th>').join("")+actionHeader+'</tr></thead><tbody>'+rows.map(row=>{
+      const cells = keys.map(k=>'<td>'+((k.key==="status"||k.key==="is_active")?statusPill(row[k.key]):esc(row[k.key]))+'</td>').join("");
+      if (!reviewType) return "<tr>"+cells+"</tr>";
+      const status = String(row.status || "PENDING").toUpperCase();
+      const id = reviewType === "application" ? (row.applicationId || row.id) : (row.submissionId || row.id);
+      const pending = status === "PENDING" || status === "SUBMITTED";
+      const actions = pending && id ? '<td><div class="row-actions"><button class="outline-btn" data-review="'+reviewType+'" data-decision="approve" data-id="'+esc(id)+'">Approve</button><button class="outline-btn" data-review="'+reviewType+'" data-decision="reject" data-id="'+esc(id)+'">Reject</button></div></td>' : '<td><span class="subtle">Reviewed</span></td>';
+      return "<tr>"+cells+actions+"</tr>";
+    }).join("")+'</tbody></table></div>';
+    body.querySelectorAll("[data-review]").forEach(button => button.addEventListener("click", async () => {
+      const kind = button.dataset.review, decision = button.dataset.decision, id = button.dataset.id;
+      const approve = decision === "approve";
+      const noun = kind === "application" ? "student application" : "payment submission";
+      if (!window.confirm((approve ? "Approve this " : "Reject this ") + noun + "?")) return;
+      const route = kind === "application" ? "/admin/student-applications/"+encodeURIComponent(id)+"/"+(approve?"approve":"reject") : "/admin/payment-submissions/"+encodeURIComponent(id)+"/decision";
+      const payload = kind === "application" ? (approve ? undefined : JSON.stringify({reason:"Rejected by academy administrator"})) : JSON.stringify({decision:approve?"APPROVE":"REJECT",note:"Reviewed by academy administrator"});
+      button.disabled = true;
+      try {
+        await request(route,{method:"POST",...(payload ? {body:payload} : {})});
+        showNotice(kind === "application" ? (approve ? "Application approved. A student ID was created." : "Application rejected.") : (approve ? "Payment verified." : "Payment rejected."));
+        await loadPage(page);
+      } catch (error) {
+        showNotice(error.message || "The review action failed.",true);
+        button.disabled = false;
+      }
+    }));
     const search = $("localSearch");
     if (search) search.addEventListener("input", () => {
       const term = search.value.toLowerCase();
