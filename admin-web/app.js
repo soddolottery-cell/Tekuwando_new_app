@@ -67,7 +67,7 @@
     // Production Worker v1.11.1 currently authorizes ADMIN, COACH,
     // REGISTRATION_OFFICER and STUDENT_ADMIN. The web portal currently
     // exposes the full admin workspace only to the verified ADMIN role.
-    ADMIN: ["overview","students","applications","payments","attendance","exams","staff","schedule","reports"]
+    ADMIN: ["overview","students","applications","payments"]
   };
   function applyRoleAccess() {
     const allowed = ROLE_PAGES[state.role] || [];
@@ -279,8 +279,7 @@
     const jobs = [
       ["students", "/students?page=1&limit=100", ["students","items"]],
       ["applications", "/admin/student-applications", ["applications"]],
-      ["payments", "/admin/payment-submissions", ["submissions","payments"]],
-      ["staff", "/admin/staff", ["staff","members"]]
+      ["payments", "/admin/payment-submissions", ["submissions","payments"]]
     ];
     const results = await Promise.all(jobs.map(async ([key,path,keys]) => {
       try { const body = await request(path); const rows = unwrapList(body, keys); state.cache[key] = rows; return {key,rows}; }
@@ -291,12 +290,12 @@
     $("metricStudents").textContent = count("students");
     $("metricApplications").textContent = byKey.applications?.rows ? byKey.applications.rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : "—";
     $("metricPayments").textContent = byKey.payments?.rows ? byKey.payments.rows.filter(x=>["PENDING","SUBMITTED"].includes(String(x.status||"").toUpperCase())).length : "—";
-    $("metricStaff").textContent = count("staff");
+    $("metricStaff").textContent = "—";
+    $("metricStaff").parentElement.querySelector("small").textContent = "Staff API not verified in production";
     updateBadge(byKey.applications?.rows ? byKey.applications.rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : 0);
     $("attentionList").innerHTML = [
       {key:"applications",label:"Applications to review",detail:"Student registration requests"},
-      {key:"payments",label:"Receipts to verify",detail:"Submitted payment evidence"},
-      {key:"staff",label:"Staff directory",detail:"Staff records available"}
+      {key:"payments",label:"Receipts to verify",detail:"Submitted payment evidence"}
     ].map(item=>'<button class="attention-item" data-page="'+(item.key==="staff"?"staff":item.key)+'"><span class="count">'+(byKey[item.key]?.rows ? (item.key==="applications" ? byKey[item.key].rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : item.key==="payments" ? byKey[item.key].rows.filter(x=>["PENDING","SUBMITTED"].includes(String(x.status||"").toUpperCase())).length : byKey[item.key].rows.length) : "—")+'</span><span><strong>'+item.label+'</strong><small>'+item.detail+'</small></span></button>').join("");
     const failures = results.filter(x=>x.error);
     if (failures.length) showNotice("Some dashboard sections could not load ("+failures.map(x=>x.key).join(", ")+"). The portal is showing only data returned by the live API; missing values are not estimated.", true);
