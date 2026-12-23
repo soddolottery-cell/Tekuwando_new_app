@@ -165,8 +165,9 @@
   async function loadPage(page) {
     const cfg = pageConfig[page];
     if (!cfg) return;
-    $("pageContent").innerHTML = '<div class="page-title"><div><h1>'+cfg.title+'</h1><p>'+cfg.desc+'</p></div><button class="outline-btn" id="pageRefresh">↻ Refresh</button></div>'+(page === "payments" ? '<section class="panel payment-accounts-panel"><div class="panel-heading"><div><p class="eyebrow">ACADEMY PAYMENT DESTINATIONS</p><h2>Recipient bank accounts</h2></div><span class="subtle">Active accounts from API</span></div><div id="paymentAccountsPanel"><div class="loading-line"></div></div></section>' : '')+'<div id="pageBody"><div class="loading-line"></div></div>';
+    $("pageContent").innerHTML = '<div class="page-title"><div><h1>'+cfg.title+'</h1><p>'+cfg.desc+'</p></div><div class="page-title-actions">'+(page === "students" ? '<button class="primary-btn compact" id="registerStudentButton" type="button">＋ Register student</button>' : '')+'<button class="outline-btn" id="pageRefresh">↻ Refresh</button></div></div>'+(page === "payments" ? '<section class="panel payment-accounts-panel"><div class="panel-heading"><div><p class="eyebrow">ACADEMY PAYMENT DESTINATIONS</p><h2>Recipient bank accounts</h2></div><span class="subtle">Active accounts from API</span></div><div id="paymentAccountsPanel"><div class="loading-line"></div></div></section>' : '')+'<div id="pageBody"><div class="loading-line"></div></div>';
     $("pageRefresh").addEventListener("click", () => loadPage(page));
+    $("registerStudentButton")?.addEventListener("click",openStudentRegistration);
     try {
       state.nextPageToken = null;
       const body = await request(cfg.endpoint);
@@ -297,6 +298,55 @@
       body.querySelectorAll("tbody tr").forEach(tr => tr.classList.toggle("hidden", !tr.textContent.toLowerCase().includes(term)));
     });
   }
+  function openStudentRegistration() {
+    const modal = $("studentRegistrationDialog");
+    if (!modal) { showNotice("Student registration form is unavailable. Refresh the portal.",true); return; }
+    $("studentRegistrationForm").reset();
+    $("studentRegistrationError").textContent = "";
+    modal.classList.remove("hidden");
+    modal.setAttribute("aria-hidden","false");
+    $("studentNameInput").focus();
+  }
+  function closeStudentRegistration() {
+    const modal = $("studentRegistrationDialog");
+    modal?.classList.add("hidden");
+    modal?.setAttribute("aria-hidden","true");
+  }
+  function validEthiopianPhone(value) {
+    const compact = String(value || "").replace(/[\\s()-]/g,"");
+    return /^(?:\\+2519\\d{8}|\\+2517\\d{8}|09\\d{8}|07\\d{8}|9\\d{8}|7\\d{8})$/.test(compact);
+  }
+  $("studentRegistrationClose")?.addEventListener("click",closeStudentRegistration);
+  $("studentRegistrationDialog")?.addEventListener("click",event=>{if(event.target.id==="studentRegistrationDialog")closeStudentRegistration();});
+  $("studentRegistrationForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const form=event.currentTarget, submit=$("studentRegistrationSubmit"), errorBox=$("studentRegistrationError");
+    errorBox.textContent="";
+    const name=$("studentNameInput").value.trim();
+    const gender=$("studentGenderInput").value;
+    const dateOfBirth=$("studentDobInput").value;
+    const phone=$("studentPhoneInput").value.trim();
+    const emergencyContact=$("studentEmergencyNameInput").value.trim();
+    const emergencyPhone=$("studentEmergencyPhoneInput").value.trim();
+    const currentBelt=$("studentBeltInput").value;
+    const notes=$("studentNotesInput").value.trim();
+    if(name.length<2||name.length>100){errorBox.textContent="Enter the student's full name (2–100 characters).";return;}
+    if(!["MALE","FEMALE","OTHER"].includes(gender)){errorBox.textContent="Select a valid gender.";return;}
+    if(!dateOfBirth||Number.isNaN(Date.parse(dateOfBirth))||new Date(dateOfBirth+"T00:00:00")>new Date()){errorBox.textContent="Enter a valid date of birth that is not in the future.";return;}
+    if(!validEthiopianPhone(phone)){errorBox.textContent="Enter a valid Ethiopian phone number (for example, 09XXXXXXXX or +2519XXXXXXXX).";return;}
+    if(emergencyPhone&&!validEthiopianPhone(emergencyPhone)){errorBox.textContent="Enter a valid emergency phone number or leave it blank.";return;}
+    if(emergencyContact.length>100||notes.length>1000){errorBox.textContent="Emergency contact name must be 100 characters or fewer and notes 1,000 characters or fewer.";return;}
+    const payload={name,gender,dateOfBirth,phone,currentBelt,emergencyContact,emergencyPhone,notes};
+    submit.disabled=true;submit.textContent="Registering…";
+    try{
+      await request("/students",{method:"POST",body:JSON.stringify(payload)});
+      closeStudentRegistration();
+      showNotice("Student registration submitted successfully.");
+      await loadPage("students");
+    }catch(error){
+      errorBox.textContent=error.message||"Student registration failed. Please try again.";
+    }finally{submit.disabled=false;submit.textContent="Register student";}
+  });
   async function loadPaymentAccounts() {
     const body = $("paymentAccountsPanel");
     if (!body) return;
