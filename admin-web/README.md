@@ -45,7 +45,29 @@ The student directory now follows the Worker `nextPageToken` and loads further p
 
 The current deployed Worker source did not expose matching routes for the portal's attendance, exam, staff, schedule, or audit-log page endpoints during this inspection. Those navigation items remain hidden until their production routes and response contracts are confirmed. This avoids showing dead or speculative admin screens.
 
+## Verified academy-wide student statistics
+
+The deployed Worker also exposes `GET /admin/student-stats`. The dashboard now uses this server-side aggregate for:
+- `totalStudents`: all student documents returned by the Worker aggregate.
+- `statusCounts.ACTIVE` and `statusCounts.INACTIVE`.
+- `genderCounts` and `beltCounts` are returned by the API for future dashboard breakdowns.
+
+These statistics are sourced from the deployed Worker handler `getAdminStudentStats` and `summarizeAcademyStudents`; the browser does not infer academy-wide totals from the first page of the student directory. The endpoint currently does not calculate payment collection, attendance, age bands, pending applications, or fee-liability metrics. Those must not be presented as if they were included in this student aggregate.
+
 ## Dashboard data policy
+A true academy-wide KPI dashboard needs a server-authoritative aggregate endpoint. The existing student list is paginated, so the browser must not calculate "total students" from one page. A future `GET /dashboard/summary` endpoint is a proposal only and must be reviewed against the deployed Worker and database before implementation.
+
+## Security and privacy
+- Session token is held in tab-scoped `sessionStorage`, not persistent local storage.
+- Never put API secrets, Firebase service-account credentials, or Telegram bot tokens in this frontend.
+- Health notes, guardian details, addresses and other sensitive fields must not be included in default lists or exports.
+- All protected operations must be authorized by the API.
+- Logout clears the tab session.
+
+
+## Current role-access gate
+The deployed Cloudflare Worker source was inspected through the Cloudflare account API and reports version `1.11.1`. Its live `ALLOWED_ROLES` list is `ADMIN`, `COACH`, `REGISTRATION_OFFICER`, and `STUDENT_ADMIN`; the portal currently admits only `ADMIN` for its full administrative workspace. The other staff roles have narrower or route-specific permissions and are not granted access to this full portal. The Worker remains the security authority and must enforce authorization on every request; browser-side navigation is only an additional usability gate.
+
 A true academy-wide KPI dashboard needs a server-authoritative aggregate endpoint. The existing student list is paginated, so the browser must not calculate "total students" from one page. A future `GET /dashboard/summary` endpoint is a proposal only and must be reviewed against the deployed Worker and database before implementation.
 
 ## Security and privacy
