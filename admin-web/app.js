@@ -64,8 +64,9 @@
   // Backend reference currently documents admin-only authorization for /admin/* routes.
   // Keep this portal conservative until the deployed Worker role matrix is verified.
   const ROLE_PAGES = {
-    SUPER_ADMIN: ["overview","students","applications","payments","attendance","exams","staff","schedule","reports"],
-    ACADEMY_ADMIN: ["overview","students","applications","payments","attendance","exams","staff","schedule","reports"],
+    // Production Worker v1.11.1 currently authorizes ADMIN, COACH,
+    // REGISTRATION_OFFICER and STUDENT_ADMIN. The web portal currently
+    // exposes the full admin workspace only to the verified ADMIN role.
     ADMIN: ["overview","students","applications","payments","attendance","exams","staff","schedule","reports"]
   };
   function applyRoleAccess() {
