@@ -222,7 +222,7 @@
       const id = button.dataset.studentProfile;
       if (!id || id === "undefined") { showNotice("Student ID is missing for profile lookup.",true); return; }
       button.disabled = true;
-      try { showRecordDialog("Student full profile",pickObject(await request("/students/"+encodeURIComponent(id)))); }
+      try { openStudentProfile(pickObject(await request("/students/"+encodeURIComponent(id)))); }
       catch (error) { showNotice("Could not load student profile: "+error.message,true); }
       finally { button.disabled = false; }
     }));
@@ -306,6 +306,36 @@
       body.querySelectorAll("tbody tr").forEach(tr => tr.classList.toggle("hidden", !tr.textContent.toLowerCase().includes(term)));
     });
   }
+  const BELT_ORDER = ["WHITE","YELLOW","ORANGE","GREEN","BLUE","BROWN","BLACK"];
+  const BELT_LABELS = {WHITE:"White",YELLOW:"Yellow",ORANGE:"Orange",GREEN:"Green",BLUE:"Blue",BROWN:"Brown",BLACK:"Black"};
+  function beltBadge(value){const b=String(value||"").toUpperCase();return '<span class="belt-badge belt-'+esc(b.toLowerCase())+'">'+esc(BELT_LABELS[b]||value||"Unknown")+'</span>';}
+  function openStudentProfile(student){
+    const dialog=$("recordDialog"),heading=$("recordDialogTitle"),content=$("recordDialogContent");heading.textContent="Student full profile";
+    const entries=Object.entries(student).filter(([key])=>key!=="beltHistory");
+    const details='<dl class="record-details">'+entries.map(([key,value])=>'<div><dt>'+esc(key.replace(/([A-Z])/g," $1").replaceAll("_"," "))+"</dt><dd>"+esc(value??"—")+"</dd></div>").join("")+"</dl>";
+    const history=Array.isArray(student.beltHistory)?student.beltHistory:[];
+    const timeline=history.length?'<ol class="belt-timeline">'+history.slice().reverse().map(item=>'<li>'+beltBadge(item.oldBelt)+" → "+beltBadge(item.newBelt)+"<p>"+esc(item.date||"")+" · "+esc(item.approvedBy||"")+"</p><p>"+esc(item.notes||"")+"</p></li>").join("")+"</ol>":'<p class="subtle">No belt promotions recorded.</p>';
+    content.innerHTML=details+'<section class="belt-history-section"><div class="panel-heading"><h3>Belt History</h3><button class="primary-btn compact" id="upgradeBeltButton" type="button">Upgrade Belt</button></div>'+timeline+"</section>";
+    $("upgradeBeltButton").addEventListener("click",()=>openBeltUpgrade(student));dialog.classList.remove("hidden");dialog.setAttribute("aria-hidden","false");
+  }
+  function openBeltUpgrade(student){
+    state.beltStudent=student;const current=String(student.currentBelt||"WHITE").toUpperCase();
+    $("beltUpgradeStudent").textContent=(student.name||student.studentId)+" · Current belt: "+(BELT_LABELS[current]||current);
+    $("beltUpgradeNew").innerHTML=BELT_ORDER.map(b=>'<option value="'+b+'">'+BELT_LABELS[b]+"</option>").join("");
+    $("beltUpgradeNew").value=BELT_ORDER[Math.min(BELT_ORDER.indexOf(current)+1,BELT_ORDER.length-1)]||"YELLOW";
+    $("beltUpgradeExamDate").value=new Date().toISOString().slice(0,10);$("beltUpgradeExaminer").value="";$("beltUpgradeNotes").value="";$("beltUpgradeOverride").checked=false;$("beltUpgradeError").textContent="";
+    $("beltUpgradeDialog").classList.remove("hidden");$("beltUpgradeDialog").setAttribute("aria-hidden","false");
+  }
+  function closeBeltUpgrade(){$("beltUpgradeDialog")?.classList.add("hidden");$("beltUpgradeDialog")?.setAttribute("aria-hidden","true");}
+  $("beltUpgradeClose")?.addEventListener("click",closeBeltUpgrade);$("beltUpgradeCancel")?.addEventListener("click",closeBeltUpgrade);
+  $("beltUpgradeForm")?.addEventListener("submit",async event=>{
+    event.preventDefault();const student=state.beltStudent,error=$("beltUpgradeError"),save=$("beltUpgradeSave");if(!student?.studentId){error.textContent="Student ID is missing.";return;}
+    const oldBelt=String(student.currentBelt||"WHITE").toUpperCase(),newBelt=$("beltUpgradeNew").value,from=BELT_ORDER.indexOf(oldBelt),to=BELT_ORDER.indexOf(newBelt),override=$("beltUpgradeOverride").checked;
+    if(from<0||to<0){error.textContent="Current or new belt is not in the configured belt order.";return;}if(to!==from+1&&!override){error.textContent="Skipping or downgrading requires override confirmation.";return;}
+    const examDate=$("beltUpgradeExamDate").value,examinerName=$("beltUpgradeExaminer").value.trim(),notes=$("beltUpgradeNotes").value.trim();if(!examDate||!examinerName){error.textContent="Exam date and examiner name are required.";return;}
+    if(!window.confirm("Confirm belt promotion for "+(student.name||student.studentId)+": "+oldBelt+" → "+newBelt+(override?" (OVERRIDE)":"")+"?"))return;
+    save.disabled=true;save.textContent="Saving…";try{await request("/admin/student-belt-promotions/"+encodeURIComponent(student.studentId),{method:"POST",body:JSON.stringify({expectedCurrentBelt:oldBelt,nextBelt:newBelt,examDate,examinerName,notes,masterCoachApprovalConfirmed:override})});closeBeltUpgrade();closeRecordDialog();showNotice("Belt promotion saved.");const updated=pickObject(await request("/students/"+encodeURIComponent(student.studentId)));openStudentProfile(updated);await loadPage("students");}catch(err){error.textContent=err.message||"Belt promotion failed.";}finally{save.disabled=false;save.textContent="Confirm upgrade";}
+  });
   let editingStudent = null;
   function openStudentEdit(student) {
     editingStudent = {...student};
