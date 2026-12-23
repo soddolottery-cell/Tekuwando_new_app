@@ -131,7 +131,7 @@
     exams:{title:"Exams & belts",desc:"Online exam management data.",endpoint:"/admin/exams",keys:["exams"],columns:[["title","Exam"],["category","Category"],["targetBelt","Target belt"],["startAt","Starts"],["closeAt","Closes"],["isPublished","Published"],["isClosed","Closed"]]},
     staff:{title:"Staff & coaches",desc:"Academy staff directory.",endpoint:"/admin/staff",keys:["staff","members"],columns:[["name","Name"],["email","Email"],["phone","Phone"],["role","Role"],["specialization","Specialization"],["is_active","Active"]]},
     schedule:{title:"Training schedule",desc:"Academy classes and coaching timetable.",endpoint:"/admin/schedule",keys:["schedule","items"],columns:[["day_of_week","Day"],["dayOfWeek","Day"],["time_range","Time"],["timeRange","Time"],["group_name","Group"],["groupName","Group"],["coach","Coach"],["location","Location"]]},
-    reports:{title:"Reports & exports",desc:"Export actions are not enabled until the server-side, role-aware export service is verified.",endpoint:"/admin/audit-logs",keys:["logs","auditLogs"],columns:[["created_at","Date"],["createdAt","Date"],["actor_email","Actor"],["actorEmail","Actor"],["action","Action"],["target_type","Record type"],["target_id","Record ID"]]}
+    reports:{title:"Audit log",desc:"Review administrative activity recorded by the academy API.",endpoint:"/admin/audit-logs",keys:["logs","auditLogs"],columns:[["created_at","Date"],["createdAt","Date"],["actor_email","Actor"],["actorEmail","Actor"],["action","Action"],["target_type","Record type"],["target_id","Record ID"]]}
   };
   async function loadPage(page) {
     const cfg = pageConfig[page];
