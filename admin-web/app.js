@@ -223,7 +223,7 @@
     const keys = [];
     for (const [key,label] of cfg.columns) if (rows.some(row => row && Object.prototype.hasOwnProperty.call(row,key)) && !keys.some(x=>x.key===key)) keys.push({key,label});
     if (!keys.length) { body.innerHTML = '<div class="panel empty-state">Records were returned, but their field names do not match the current display mapping. No data has been discarded.</div>'; return; }
-    const tools = cfg.title === "Student records" ? '<div class="table-tools"><input id="localSearch" type="search" placeholder="Filter loaded records…"><button class="outline-btn" id="exportStudents">Download student CSV</button><span class="subtle">'+rows.length+' loaded</span></div>' : '<div class="table-tools"><span class="subtle">'+rows.length+' records returned</span></div>';
+    const tools = cfg.title === "Student records" ? '<div class="table-tools"><input id="localSearch" type="search" placeholder="Filter loaded records…"><button class="outline-btn" id="exportStudents">Download student CSV</button><select id="studentPdfFilter" aria-label="PDF report filter"><option value="ALL">All students</option><option value="PAID">Paid only</option><option value="UNPAID">Unpaid only</option><option value="BELT">By belt</option></select><select id="studentPdfBelt" class="hidden" aria-label="Choose belt"><option>WHITE</option><option>YELLOW</option><option>ORANGE</option><option>GREEN</option><option>BLUE</option><option>BROWN</option><option>BLACK</option></select><button class="outline-btn" id="exportStudentsPdf">Download PDF report</button><span class="subtle">'+rows.length+' loaded</span></div>' : '<div class="table-tools"><span class="subtle">'+rows.length+' records returned</span></div>';
     const reviewType = cfg.title === "Student applications" ? "application" : cfg.title === "Payment verification" ? "payment" : "";
     const actionHeader = reviewType || cfg.title === "Student records" ? "<th>Actions</th>" : "";
     body.innerHTML = tools + '<div class="table-wrap"><table><thead><tr>'+keys.map(k=>'<th>'+esc(k.label)+'</th>').join("")+actionHeader+'</tr></thead><tbody>'+rows.map(row=>{
@@ -264,6 +264,8 @@
       else showNotice("Payment details are not available in loaded records.",true);
     }));
     $("exportStudents")?.addEventListener("click",async event=>{const button=event.currentTarget;button.disabled=true;button.textContent="Preparing…";try{await exportStudentCsv(rows);}catch(error){showNotice("Student export failed: "+error.message,true);}finally{button.disabled=false;button.textContent="Download student CSV";}});
+    $("studentPdfFilter")?.addEventListener("change",e=>$("studentPdfBelt").classList.toggle("hidden",e.target.value!=="BELT"));
+    $("exportStudentsPdf")?.addEventListener("click",()=>exportStudentPdfReport(rows));
     body.querySelectorAll("[data-evidence]").forEach(button => button.addEventListener("click", async () => {
       const id = button.dataset.evidence;
       const preview = window.open("about:blank","_blank");
