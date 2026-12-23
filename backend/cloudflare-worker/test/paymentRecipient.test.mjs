@@ -254,6 +254,12 @@ test('9 & 10. Pay for another student attributes payment to verified recipient w
   // Server overrides client amount with authoritative recipient fee
   assert.equal(body.submission.amount, 200);
   assert.equal(paymentSubmissions.size, 1);
+  assert.equal(paymentAttempts.get(attemptBody.attempt.id).status, 'submitted');
+
+  // Replaying the same attempt cannot create a second payment record.
+  const retryReq = new Request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paymentAttemptId: attemptBody.attempt.id, beneficiaryStudentId: '10001', bankReference: 'FT2019XYZ123', ethiopianMonth: 3, ethiopianYear: 2019, amount: 200 }) });
+  const retryRes = await handleFirestorePaymentRecipientRoutes(retryReq, studentAuth, url, executor);
+  assert.equal(retryRes?.status, 410);
 
   // Subsequent lookup for 10001 shows PENDING and blocks duplicate 409
   const lookupUrl = new URL('https://biruk-taekwondo-api.biruktesfa8181.workers.dev/student/payment-recipient?studentId=10001&ethiopianMonth=3&ethiopianYear=2019');
