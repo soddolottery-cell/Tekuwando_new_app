@@ -112,3 +112,11 @@ The app must retrieve the active payment destination from the server-side academ
 - Add/verify automated tests for expiry, payer/beneficiary/period mismatch, duplicate pending/paid periods, and idempotent retries.
 - Complete Telegram student workflow removal only after native student-photo retrieval and admin photo upload/delete are verified.
 - Keep this PR draft; do not deploy or merge until verification is complete.
+
+
+## Newly confirmed release blockers
+
+- The live Worker has an R2 binding named `PAYMENT_EVIDENCE` backed by bucket `biruk-taekwondo-payment-evidence`.
+- The current Firestore submission parser copies only string multipart fields and drops the uploaded `File`; the Firestore submission handler then creates a payment document without writing the receipt to R2.
+- The Firestore route module currently has no matching admin payment-submission list, evidence retrieval, or decision handlers. The Android admin client expects `GET /admin/payment-submissions`, `GET /admin/payment-submissions/:id/evidence`, and `POST /admin/payment-submissions/:id/decision`.
+- Therefore the new Firestore student submission path is not yet a complete payment workflow. R2 receipt persistence and Firestore-backed admin review/evidence routes must be implemented and tested before enabling this feature.
