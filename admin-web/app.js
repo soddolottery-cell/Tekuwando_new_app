@@ -2,7 +2,7 @@
   "use strict";
   const API_BASE = "https://biruk-taekwondo-api.biruktesfa8181.workers.dev";
   const $ = (id) => document.getElementById(id);
-  const state = { token: sessionStorage.getItem("bw_token") || "", user: sessionStorage.getItem("bw_user") || "Staff member", role: sessionStorage.getItem("bw_role") || "STAFF", page: "overview", cache: {} };
+  const state = { token: sessionStorage.getItem("bw_token") || "", user: sessionStorage.getItem("bw_user") || "Staff member", role: sessionStorage.getItem("bw_role") || "STAFF", page: "overview", cache: {}, nextPageToken: null };
 
   function pickObject(root) {
     if (!root || typeof root !== "object") return {};
@@ -150,7 +150,7 @@
     } else loadPage(page);
   }
   const pageConfig = {
-    students:{title:"Student records",desc:"Search and review student profiles.",endpoint:"/students?page=1&limit=100",keys:["students","items"],columns:[["student_id","Student ID"],["studentId","Student ID"],["full_name","Full name"],["fullName","Full name"],["gender","Gender"],["belt","Belt"],["status","Status"],["training_group","Group"],["trainingGroup","Group"]]},
+    students:{title:"Student records",desc:"Search and review student profiles.",endpoint:"/students?limit=100",keys:["students","items"],columns:[["student_id","Student ID"],["studentId","Student ID"],["full_name","Full name"],["fullName","Full name"],["gender","Gender"],["belt","Belt"],["status","Status"],["training_group","Group"],["trainingGroup","Group"]]},
     applications:{title:"Student applications",desc:"Review student self-registration requests.",endpoint:"/admin/student-applications",keys:["applications"],columns:[["fullName","Applicant"],["name","Applicant"],["phone","Phone"],["dateOfBirth","Date of birth"],["gender","Gender"],["status","Status"],["submittedAt","Submitted"]]},
     payments:{title:"Payment verification",desc:"Review submitted payment evidence.",endpoint:"/admin/payment-submissions",keys:["submissions","payments"],columns:[["studentId","Student ID"],["studentName","Student"],["beneficiary_student_id","Student ID"],["beneficiary_name","Student"],["amount","Amount (ETB)"],["bankReference","Reference"],["ethiopian_month","E.C. month"],["ethiopian_year","E.C. year"],["status","Status"],["submittedAt","Submitted"]]},
     attendance:{title:"Attendance",desc:"Training attendance records returned by the academy API.",endpoint:"/admin/attendance",keys:["attendance","records"],columns:[["studentId","Student ID"],["studentName","Student"],["sessionDate","Date"],["session_date","Date"],["sessionName","Session"],["status","Status"],["recordedBy","Recorded by"]]},
@@ -165,8 +165,10 @@
     $("pageContent").innerHTML = '<div class="page-title"><div><h1>'+cfg.title+'</h1><p>'+cfg.desc+'</p></div><button class="outline-btn" id="pageRefresh">↻ Refresh</button></div><div id="pageBody"><div class="loading-line"></div></div>';
     $("pageRefresh").addEventListener("click", () => loadPage(page));
     try {
+      state.nextPageToken = null;
       const body = await request(cfg.endpoint);
       const rows = unwrapList(body, cfg.keys);
+      state.nextPageToken = page === "students" ? (body.nextPageToken || null) : null;
       state.cache[page] = rows;
       renderDataTable(cfg, rows);
       if (page === "applications") updateBadge(rows.filter(x => String(x.status || "PENDING").toUpperCase() === "PENDING").length);
@@ -197,7 +199,7 @@
       const evidence = reviewType === "payment" && id ? '<button class="outline-btn" data-evidence="'+esc(id)+'">View evidence</button>' : "";
       const actions = pending && id ? '<td><div class="row-actions">'+evidence+'<button class="outline-btn" data-review="'+reviewType+'" data-decision="approve" data-id="'+esc(id)+'">Approve</button><button class="outline-btn" data-review="'+reviewType+'" data-decision="reject" data-id="'+esc(id)+'">Reject</button></div></td>' : '<td><div class="row-actions">'+evidence+'<span class="subtle">Reviewed</span></div></td>';
       return "<tr>"+cells+actions+"</tr>";
-    }).join("")+'</tbody></table></div>';
+    }).join("")+'</tbody></table></div>'+(cfg.title === "Student records" && state.nextPageToken ? '<div class="table-tools"><button class="outline-btn" id="loadMoreStudents">Load more students</button><span class="subtle">'+rows.length+' loaded so far</span></div>' : (cfg.title === "Student records" ? '<div class="table-tools"><span class="subtle">'+rows.length+' records loaded · end of list</span></div>' : ""));
     body.querySelectorAll("[data-evidence]").forEach(button => button.addEventListener("click", async () => {
       const id = button.dataset.evidence;
       const preview = window.open("about:blank","_blank");
@@ -251,6 +253,20 @@
         button.disabled = false;
       }
     }));
+    const loadMore = $("loadMoreStudents");
+    if (loadMore) loadMore.addEventListener("click", async () => {
+      loadMore.disabled = true; loadMore.textContent = "Loading…";
+      try {
+        const body = await request("/students?limit=100&pageToken="+encodeURIComponent(state.nextPageToken));
+        const more = unwrapList(body,["students"]);
+        state.nextPageToken = body.nextPageToken || null;
+        state.cache.students = (state.cache.students || []).concat(more);
+        renderDataTable(cfg,state.cache.students);
+      } catch (error) {
+        showNotice(error.message || "Could not load the next student page.",true);
+        loadMore.disabled = false; loadMore.textContent = "Retry loading students";
+      }
+    });
     const search = $("localSearch");
     if (search) search.addEventListener("input", () => {
       const term = search.value.toLowerCase();
