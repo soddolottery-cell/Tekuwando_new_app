@@ -154,6 +154,26 @@
       </form>
     </div>
   </section>
+  <section id="manualPaymentDialog" class="record-dialog hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="manualPaymentTitle">
+    <div class="record-dialog-card student-form-card">
+      <div class="record-dialog-head"><div><p class="eyebrow">PAYMENT ENTRY</p><h2 id="manualPaymentTitle">Add Payment</h2></div><button id="manualPaymentClose" class="outline-btn" type="button">Close</button></div>
+      <p class="subtle">This existing admin endpoint records the payment as PAID immediately. Receipt upload and pending submission are not supported by this manual-entry endpoint.</p>
+      <form id="manualPaymentForm" novalidate>
+        <div class="student-form-grid">
+          <div class="form-field"><label for="manualStudentId">Student ID *</label><input id="manualStudentId" inputmode="numeric" maxlength="5" required></div>
+          <div class="form-field"><label for="manualAmount">Amount (ETB) *</label><input id="manualAmount" type="number" min="1" step="1" required></div>
+          <div class="form-field"><label for="manualYear">Ethiopian year *</label><input id="manualYear" type="number" min="2010" max="3000" required></div>
+          <div class="form-field"><label for="manualMonth">Ethiopian month *</label><select id="manualMonth" required><option value="1">Meskerem</option><option value="2">Tikimt</option><option value="3">Hidar</option><option value="4">Tahsas</option><option value="5">Tir</option><option value="6">Yekatit</option><option value="7">Megabit</option><option value="8">Miazia</option><option value="9">Ginbot</option><option value="10">Sene</option><option value="11">Hamle</option><option value="12">Nehase</option><option value="13">Pagume</option></select></div>
+          <div class="form-field"><label for="manualMethod">Method *</label><select id="manualMethod"><option value="CASH">Cash</option><option value="BANK_TRANSFER">CBE / Bank transfer</option><option value="TELEBIRR">Telebirr</option></select></div>
+          <div class="form-field"><label for="manualReference">Transaction reference</label><input id="manualReference" maxlength="100"></div>
+          <div class="form-field"><label for="manualPaymentDate">Payment date *</label><input id="manualPaymentDate" type="date" required></div>
+          <div class="form-field full-span"><label for="manualNotes">Notes</label><textarea id="manualNotes" rows="2" maxlength="500"></textarea></div>
+        </div>
+        <p id="manualPaymentError" class="form-error" role="alert"></p>
+        <div class="student-form-actions"><button id="manualPaymentSave" class="primary-btn compact" type="submit">Record as PAID</button><button id="manualPaymentCancel" class="outline-btn" type="button">Cancel</button></div>
+      </form>
+    </div>
+  </section>
   <script src="./app.js" defer></script>
 </body>
 </html>
