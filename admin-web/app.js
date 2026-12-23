@@ -196,7 +196,7 @@
     const reviewType = cfg.title === "Student applications" ? "application" : cfg.title === "Payment verification" ? "payment" : "";
     const actionHeader = reviewType || cfg.title === "Student records" ? "<th>Actions</th>" : "";
     body.innerHTML = tools + '<div class="table-wrap"><table><thead><tr>'+keys.map(k=>'<th>'+esc(k.label)+'</th>').join("")+actionHeader+'</tr></thead><tbody>'+rows.map(row=>{
-      const cells = keys.map(k=>'<td>'+((k.key==="status"||k.key==="is_active")?statusPill(row[k.key]):esc(row[k.key]))+'</td>').join("");
+      const cells = keys.map(k=>'<td>'+((k.key==="status"||k.key==="is_active")?statusPill(row[k.key]):((k.key==="currentBelt"||k.key==="belt")?beltBadge(row[k.key]):esc(row[k.key])))+'</td>').join("");
       if (cfg.title === "Student records") {
         const studentId = row.studentId || row.student_id || row.id || row.uid;
         return "<tr>"+cells+'<td><div class="row-actions"><button class="outline-btn" data-student-profile="'+esc(studentId)+'">Full profile</button><button class="outline-btn" data-student-edit="'+esc(studentId)+'">Edit</button></div></td></tr>';
