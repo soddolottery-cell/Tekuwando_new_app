@@ -614,6 +614,8 @@ class StudentPortalViewModel(
                     submitError = null,
                     submitSuccess = null,
                     hasConfirmedBankTransfer = false,
+                    paymentAttemptId = "",
+                    paymentAttemptExpiresAtMs = 0L,
                     verifiedBeneficiary = if (mode == PaymentRecipientMode.SELF) null else it.paymentForm.verifiedBeneficiary
                 )
             )
@@ -628,6 +630,8 @@ class StudentPortalViewModel(
                     beneficiaryLookupError = null,
                     verifiedBeneficiary = null,
                     hasConfirmedBankTransfer = false,
+                    paymentAttemptId = "",
+                    paymentAttemptExpiresAtMs = 0L,
                     submitError = null
                 )
             )
@@ -1027,6 +1031,9 @@ class StudentPortalViewModel(
             it.copy(
                 paymentForm = it.paymentForm.copy(
                     selectedEthiopianMonth = month,
+                    paymentAttemptId = "",
+                    paymentAttemptExpiresAtMs = 0L,
+                    hasConfirmedBankTransfer = false,
                     submitError = null,
                     submitSuccess = null
                 )
@@ -1039,6 +1046,9 @@ class StudentPortalViewModel(
             it.copy(
                 paymentForm = it.paymentForm.copy(
                     selectedEthiopianYear = year.filter { ch -> ch.isDigit() }.take(4),
+                    paymentAttemptId = "",
+                    paymentAttemptExpiresAtMs = 0L,
+                    hasConfirmedBankTransfer = false,
                     submitError = null,
                     submitSuccess = null
                 )
