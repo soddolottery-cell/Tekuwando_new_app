@@ -80,3 +80,7 @@ A true academy-wide KPI dashboard needs a server-authoritative aggregate endpoin
 
 ## Current role-access gate
 The deployed Cloudflare Worker source was inspected through the Cloudflare account API and reports version `1.11.1`. Its live `ALLOWED_ROLES` list is `ADMIN`, `COACH`, `REGISTRATION_OFFICER`, and `STUDENT_ADMIN`; the portal currently admits only `ADMIN` for its full administrative workspace. The other staff roles have narrower or route-specific permissions and are not granted access to this full portal. The Worker remains the security authority and must enforce authorization on every request; browser-side navigation is only an additional usability gate.
+
+
+## Hosting
+This static admin portal is hosted on Cloudflare Pages at https://biruk-taekwondo-admin.pages.dev. Production deployments track the `admin-portal-foundation` branch and this directory.
