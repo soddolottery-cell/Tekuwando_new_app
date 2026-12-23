@@ -317,6 +317,7 @@
     return /^(?:\\+2519\\d{8}|\\+2517\\d{8}|09\\d{8}|07\\d{8}|9\\d{8}|7\\d{8})$/.test(compact);
   }
   $("studentRegistrationClose")?.addEventListener("click",closeStudentRegistration);
+  $("studentRegistrationCancel")?.addEventListener("click",closeStudentRegistration);
   $("studentRegistrationDialog")?.addEventListener("click",event=>{if(event.target.id==="studentRegistrationDialog")closeStudentRegistration();});
   $("studentRegistrationForm")?.addEventListener("submit",async event=>{
     event.preventDefault();
