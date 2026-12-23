@@ -11,3 +11,15 @@
 
 .payment-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}.payment-summary-grid .panel{padding:16px;display:flex;flex-direction:column;gap:7px}.payment-summary-grid strong{font-size:24px;font-variant-numeric:tabular-nums}.payment-summary-grid small{color:var(--muted);font-size:11px}.payment-toolbar{display:flex;flex-direction:column;gap:12px;margin:14px 0}.filter-tabs{display:flex;gap:7px;flex-wrap:wrap}.filter-tab{border:1px solid var(--line);border-radius:999px;background:var(--surface-1);color:var(--text);padding:8px 13px;font:inherit;font-size:12px}.filter-tab.active{background:var(--gold);border-color:var(--gold);color:#151b27;font-weight:700}.payment-filters{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.payment-filters input{max-width:190px}.payment-filters label{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px}.payment-status{display:inline-flex;padding:4px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.03em}.status-paid{background:#d9f5e5;color:#116338}.status-unpaid{background:#ffe0df;color:#a52323}.status-pending{background:#fff0c2;color:#765300}.status-rejected{background:#e7e9ee;color:#4d5563}
 @media(max-width:680px){.payment-summary-grid{grid-template-columns:1fr}.payment-filters{align-items:stretch}.payment-filters>*{width:100%;max-width:none}.payment-filters label{justify-content:space-between}}
+
+/* Students page filters, sortable headers and 20-row pagination */
+.student-filter-tools{display:grid;grid-template-columns:minmax(190px,2fr) repeat(4,minmax(135px,1fr));align-items:center}
+.student-filter-tools input,.student-filter-tools select{width:100%;min-width:0;min-height:42px;padding:10px 12px;background:var(--s1);border:1px solid var(--line);border-radius:9px;color:var(--cream);font:inherit;font-size:11px}
+.student-filter-tools input:focus,.student-filter-tools select:focus{outline:2px solid #f2b84b55;border-color:var(--gold)}
+.sort-header{border:0;background:transparent;color:inherit;font:inherit;font-size:inherit;letter-spacing:inherit;text-transform:inherit;padding:0;text-align:left;white-space:nowrap}
+.sort-header:hover{color:var(--gold)}
+.student-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px}
+.student-pagination>div{display:flex;gap:8px}
+.student-pagination button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:1050px){.student-filter-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.student-filter-tools input{grid-column:1/-1}}
+@media(max-width:600px){.student-filter-tools{grid-template-columns:1fr}.student-filter-tools input{grid-column:auto}.student-pagination{align-items:flex-start;flex-direction:column}.student-pagination>div{width:100%}.student-pagination button{flex:1}}
