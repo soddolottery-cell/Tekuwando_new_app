@@ -143,7 +143,7 @@
     $("currentPageLabel").textContent = labels[page] || "Overview";
     $("sidebar").classList.remove("menu-open");
     if (page === "overview") {
-      $("pageContent").innerHTML = '<section class="welcome-row"><div><p class="eyebrow">ACADEMY OVERVIEW</p><h1>Good day, <span id="welcomeName"></span>.</h1><p class="muted">Latest information from your academy system.</p></div><button class="outline-btn" id="refreshButton">↻ &nbsp; Refresh data</button></section><div id="apiNotice" class="notice hidden" role="status"></div><section class="metric-grid" id="metricGrid"></section><section class="panel"><div class="panel-heading"><div><p class="eyebrow">OPERATIONS</p><h2>Needs your attention</h2></div></div><div id="attentionList" class="attention-list"></div></section>';
+      $("pageContent").innerHTML = '<section class="welcome-row"><div><p class="eyebrow">ACADEMY OVERVIEW</p><h1>Good day, <span id="welcomeName"></span>.</h1><p class="muted">Latest information from your academy system.</p></div><button class="outline-btn" id="refreshButton">↻ &nbsp; Refresh data</button></section><div id="apiNotice" class="notice hidden" role="status"></div><section class="metric-grid" id="metricGrid"></section><section class="panel" id="distributionPanel"><div class="panel-heading"><div><p class="eyebrow">ACADEMY PROFILE</p><h2>Student distribution</h2></div><span class="subtle">Live student statistics</span></div><div id="distributionContent"><div class="loading-line"></div></div></section><section class="panel"><div class="panel-heading"><div><p class="eyebrow">OPERATIONS</p><h2>Needs your attention</h2></div></div><div id="attentionList" class="attention-list"></div></section>';
       $("welcomeName").textContent = state.user.split(" ")[0] || "team";
       $("refreshButton").addEventListener("click", loadOverview);
       loadOverview();
@@ -273,6 +273,22 @@
       body.querySelectorAll("tbody tr").forEach(tr => tr.classList.toggle("hidden", !tr.textContent.toLowerCase().includes(term)));
     });
   }
+  function renderDistribution(stats) {
+    const target = $("distributionContent");
+    if (!target) return;
+    if (!stats || !stats.genderCounts || !stats.beltCounts) {
+      target.innerHTML = '<p class="subtle">Student distribution is unavailable from the statistics endpoint.</p>';
+      return;
+    }
+    const genderLabels = {MALE:"Male",FEMALE:"Female",OTHER:"Other",UNSPECIFIED:"Not recorded"};
+    const beltLabels = ["WHITE","YELLOW","GREEN","BLUE","RED","BLACK","OTHER"];
+    const gender = Object.entries(genderLabels).map(([key,label]) => ({label,value:Number(stats.genderCounts[key] || 0)}));
+    const belts = beltLabels.map(key => ({label:key === "OTHER" ? "Other" : key.charAt(0)+key.slice(1).toLowerCase(),value:Number(stats.beltCounts[key] || 0)}));
+    const maxGender = Math.max(1,...gender.map(x=>x.value));
+    const maxBelt = Math.max(1,...belts.map(x=>x.value));
+    const rows = (items,max) => items.map(item => '<div class="distribution-row"><span>'+esc(item.label)+'</span><div class="distribution-track" role="img" aria-label="'+esc(item.label)+': '+item.value+' students"><i style="width:'+Math.max(0,Math.min(100,item.value/max*100))+'%"></i></div><strong>'+item.value+'</strong></div>').join("");
+    target.innerHTML = '<div class="distribution-grid"><div><h3>Gender</h3>'+rows(gender,maxGender)+'</div><div><h3>Belt level</h3>'+rows(belts,maxBelt)+'</div></div>';
+  }
   async function loadOverview() {
     clearNotice();
     $("metricStudents").textContent = "…"; $("metricApplications").textContent = "…"; $("metricPayments").textContent = "…"; $("metricStaff").textContent = "…";
@@ -293,6 +309,7 @@
     }));
     const byKey = Object.fromEntries(results.map(x=>[x.key,x]));
     const stats = byKey.stats?.body;
+    renderDistribution(stats);
     $("metricStudents").textContent = stats && Number.isFinite(Number(stats.totalStudents)) ? String(stats.totalStudents) : "—";
     $("metricStaff").textContent = stats?.statusCounts && Number.isFinite(Number(stats.statusCounts.ACTIVE)) ? String(stats.statusCounts.ACTIVE) : "—";
     $("metricApplications").textContent = byKey.applications?.rows ? byKey.applications.rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : "—";
