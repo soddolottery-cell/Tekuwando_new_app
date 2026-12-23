@@ -311,7 +311,7 @@ function isRequiredCbeDestination(settings: Awaited<ReturnType<typeof resolveBan
     const bank = account.bankName.trim().toLowerCase();
     return account.isActive &&
       (bank === 'cbe' || bank.includes('commercial bank of ethiopia')) &&
-      account.accountNumber.replace(/\\s+/g, '') === REQUIRED_CBE_ACCOUNT_NUMBER &&
+      account.accountNumber.replace(/\s+/g, '') === REQUIRED_CBE_ACCOUNT_NUMBER &&
       account.accountHolder.trim().toLowerCase() === REQUIRED_CBE_ACCOUNT_HOLDER.toLowerCase();
   });
 }
@@ -376,8 +376,8 @@ export async function handleFirestorePaymentRecipientRoutes(
       bankName: cbeConfigured ? 'Commercial Bank of Ethiopia (CBE)' : '',
       bankAccountNumber: cbeConfigured ? REQUIRED_CBE_ACCOUNT_NUMBER : '',
       bankAccountHolder: cbeConfigured ? REQUIRED_CBE_ACCOUNT_HOLDER : '',
-      accounts: cbeConfigured ? settings.activeAccounts.filter((a) => a.accountNumber.replace(/\\s+/g, '') === REQUIRED_CBE_ACCOUNT_NUMBER) : [],
-      activeAccounts: cbeConfigured ? settings.activeAccounts.filter((a) => a.accountNumber.replace(/\\s+/g, '') === REQUIRED_CBE_ACCOUNT_NUMBER) : [],
+      accounts: cbeConfigured ? settings.activeAccounts.filter((a) => a.accountNumber.replace(/\s+/g, '') === REQUIRED_CBE_ACCOUNT_NUMBER) : [],
+      activeAccounts: cbeConfigured ? settings.activeAccounts.filter((a) => a.accountNumber.replace(/\s+/g, '') === REQUIRED_CBE_ACCOUNT_NUMBER) : [],
     });
   }
 
