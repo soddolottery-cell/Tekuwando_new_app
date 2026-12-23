@@ -190,6 +190,15 @@
     $("registerStudentButton")?.addEventListener("click",openStudentRegistration);
     try {
       state.nextPageToken = null;
+      if(page==="exams"){
+        let first=await request("/students?limit=100"),students=unwrapList(first,["students","items"]),token=first.nextPageToken||first.data?.nextPageToken||null,guard=0;
+        while(token&&guard++<100){const next=await request("/students?limit=100&pageToken="+encodeURIComponent(token));students=students.concat(unwrapList(next,["students","items"]));token=next.nextPageToken||next.data?.nextPageToken||null;}
+        state.cache.students=students;
+        const history=students.flatMap(s=>(Array.isArray(s.beltHistory)?s.beltHistory:Array.isArray(s.belt_history)?s.belt_history:[]).map(h=>({...h,studentName:s.name||s.fullName||s.studentId,studentId:s.studentId||s.student_id}))).sort((a,b)=>String(b.date||b.examDate||b.createdAt||"").localeCompare(String(a.date||a.examDate||a.createdAt||"")));
+        state.cache.beltExams=history;
+        $("pageBody").innerHTML=history.length?'<div class="table-wrap"><table><thead><tr><th>Student ID</th><th>Student</th><th>Previous belt</th><th>New belt</th><th>Exam date</th><th>Examiner / approver</th></tr></thead><tbody>'+history.map(h=>'<tr><td>'+esc(h.studentId)+'</td><td>'+esc(h.studentName)+'</td><td>'+beltBadge(h.oldBelt||"")+'</td><td>'+beltBadge(h.newBelt||h.belt||"")+'</td><td>'+esc(h.date||h.examDate||h.createdAt||"—")+'</td><td>'+esc(h.examiner||h.approvedBy||h.approvedByEmail||"—")+'</td></tr>').join("")+'</tbody></table></div>':'<div class="panel empty-state">No belt promotion history is available yet. Exam scheduling and grading need a dedicated backend endpoint.</div>';
+        return;
+      }
       let body = await request(page === "students" ? "/students?limit=100" : cfg.endpoint);
       let rows = unwrapList(body, cfg.keys);
       if (page === "students") {
