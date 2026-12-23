@@ -34,6 +34,7 @@ import com.example.core.network.OnlineExam
 import com.example.core.network.ParentPortalData
 import com.example.core.network.PasswordRecoveryRequest
 import com.example.core.network.PasswordRecoveryResult
+import com.example.core.network.PaymentAttempt
 import com.example.core.network.PaymentEvidenceSubmissionRequest
 import com.example.core.network.PaymentSubmission
 import com.example.core.network.PortalJsonParsers
@@ -59,6 +60,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody
+import org.json.JSONObject
 import retrofit2.Response
 import kotlinx.coroutines.CancellationException
 import java.io.IOException
@@ -98,6 +100,10 @@ interface AcademyRepository {
             "Self-service profile updates require backend PATCH /student/me support. Contact Academy Administration to update official contact records.",
             statusCode = 501
         )
+    }
+
+    suspend fun startStudentPaymentAttempt(request: com.example.core.network.StartPaymentAttemptRequest): ApiResult<PaymentAttempt> {
+        return ApiResult.Error("Payment attempt creation is not configured in repository.")
     }
 
     suspend fun submitPaymentEvidence(request: PaymentEvidenceSubmissionRequest): ApiResult<PaymentSubmission> {
@@ -565,6 +571,40 @@ class BirukAcademyRepository(
         )
     }
 
+    override suspend fun startStudentPaymentAttempt(
+        request: com.example.core.network.StartPaymentAttemptRequest
+    ): ApiResult<PaymentAttempt> {
+        requirePermission<PaymentAttempt>(
+            allowed = { it.canSubmitPaymentEvidence },
+            deniedMessage = "Only an active student can start a payment."
+        )?.let { return it }
+        if (request.beneficiaryStudentId.isBlank() || request.ethiopianMonth !in 1..13 || request.ethiopianYear < 2010) {
+            return ApiResult.Error("Invalid payment period or beneficiary.", statusCode = 400)
+        }
+        val body = JSONObject().apply {
+            put("beneficiaryStudentId", request.beneficiaryStudentId.trim())
+            put("ethiopianMonth", request.ethiopianMonth)
+            put("ethiopianYear", request.ethiopianYear)
+        }.toString().toRequestBody(jsonMediaType)
+        return execute(call = { apiService.startStudentPaymentAttempt(body) }) { raw ->
+            val root = JSONObject(raw)
+            val data = root.optJSONObject("data") ?: root.optJSONObject("attempt") ?: root
+            val attemptId = data.optString("attemptId").ifBlank { data.optString("id") }
+            require(attemptId.isNotBlank()) { "Payment attempt response did not include an attempt ID." }
+            PaymentAttempt(
+                attemptId = attemptId,
+                createdAt = data.optString("createdAt"),
+                expiresAt = data.optString("expiresAt"),
+                expiresAtEpochMs = data.optLong("expiresAtEpochMs", 0L),
+                amount = if (data.has("amount")) data.optDouble("amount") else null,
+                currency = data.optString("currency", "ETB"),
+                beneficiaryStudentId = data.optString("beneficiaryStudentId", request.beneficiaryStudentId),
+                ethiopianMonth = data.optInt("ethiopianMonth", request.ethiopianMonth),
+                ethiopianYear = data.optInt("ethiopianYear", request.ethiopianYear)
+            )
+        }
+    }
+
     override suspend fun submitPaymentEvidence(
         request: PaymentEvidenceSubmissionRequest
     ): ApiResult<PaymentSubmission> {
@@ -580,6 +620,8 @@ class BirukAcademyRepository(
         )
         val monthName = PortalJsonParsers.ethiopianMonthName(request.ethiopianMonth)
         val fields = mutableMapOf<String, RequestBody>(
+            "paymentAttemptId" to request.paymentAttemptId.trim().toRequestBody(textMediaType),
+            "attemptId" to request.paymentAttemptId.trim().toRequestBody(textMediaType),
             "bankReference" to request.bankReference.trim().toRequestBody(textMediaType),
             "referenceNumber" to request.bankReference.trim().toRequestBody(textMediaType),
             "ethiopianMonth" to request.ethiopianMonth.toString().toRequestBody(textMediaType),

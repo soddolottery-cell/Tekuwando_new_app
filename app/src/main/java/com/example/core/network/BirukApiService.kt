@@ -48,6 +48,9 @@ interface BirukApiService {
         @retrofit2.http.Header("X-Skip-Auth-Expiry") skipAuthExpiry: String? = null
     ): Response<ResponseBody>
 
+    @POST("student/payment-attempts")
+    suspend fun startStudentPaymentAttempt(@Body body: RequestBody): Response<ResponseBody>
+
     @Multipart
     @POST("student/payment-evidence")
     suspend fun submitPaymentEvidenceMultipart(

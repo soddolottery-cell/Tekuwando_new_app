@@ -197,6 +197,7 @@ class EnterpriseUpgradeTests {
                 fileName = "receipt.jpg",
                 mimeType = "image/jpeg",
                 bankReference = "FT-DUP",
+                paymentAttemptId = "test-attempt-enterprise",
                 amount = 1200.0,
                 ethiopianMonth = 3,
                 ethiopianYear = 2019

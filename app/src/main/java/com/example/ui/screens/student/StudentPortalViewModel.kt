@@ -21,6 +21,8 @@ import com.example.core.network.FeeSettings
 import com.example.core.network.HealthStatus
 import com.example.core.network.NotificationCategory
 import com.example.core.network.OnlineExam
+import com.example.core.network.PaymentAttempt
+import com.example.core.network.StartPaymentAttemptRequest
 import com.example.core.network.PaymentEvidenceSubmissionRequest
 import com.example.core.network.PaymentRecipientMode
 import com.example.core.network.PaymentSubmission
@@ -54,6 +56,9 @@ data class PaymentEvidenceFormState(
     val selectedEthiopianYear: String = "2019",
     val notesInput: String = "",
     val hasConfirmedBankTransfer: Boolean = false,
+    val paymentAttemptId: String = "",
+    val paymentAttemptExpiresAtMs: Long = 0L,
+    val isStartingPaymentAttempt: Boolean = false,
     val showConfirmationDialog: Boolean = false,
     val isSubmitting: Boolean = false,
     val submitError: String? = null,
@@ -77,6 +82,9 @@ data class PaymentEvidenceFormState(
             selectedEthiopianYear == other.selectedEthiopianYear &&
             notesInput == other.notesInput &&
             hasConfirmedBankTransfer == other.hasConfirmedBankTransfer &&
+            paymentAttemptId == other.paymentAttemptId &&
+            paymentAttemptExpiresAtMs == other.paymentAttemptExpiresAtMs &&
+            isStartingPaymentAttempt == other.isStartingPaymentAttempt &&
             showConfirmationDialog == other.showConfirmationDialog &&
             isSubmitting == other.isSubmitting &&
             submitError == other.submitError &&
@@ -99,6 +107,9 @@ data class PaymentEvidenceFormState(
         result = 31 * result + selectedEthiopianYear.hashCode()
         result = 31 * result + notesInput.hashCode()
         result = 31 * result + hasConfirmedBankTransfer.hashCode()
+        result = 31 * result + paymentAttemptId.hashCode()
+        result = 31 * result + paymentAttemptExpiresAtMs.hashCode()
+        result = 31 * result + isStartingPaymentAttempt.hashCode()
         result = 31 * result + showConfirmationDialog.hashCode()
         result = 31 * result + isSubmitting.hashCode()
         result = 31 * result + (submitError?.hashCode() ?: 0)
@@ -603,6 +614,8 @@ class StudentPortalViewModel(
                     submitError = null,
                     submitSuccess = null,
                     hasConfirmedBankTransfer = false,
+                    paymentAttemptId = "",
+                    paymentAttemptExpiresAtMs = 0L,
                     verifiedBeneficiary = if (mode == PaymentRecipientMode.SELF) null else it.paymentForm.verifiedBeneficiary
                 )
             )
@@ -617,9 +630,51 @@ class StudentPortalViewModel(
                     beneficiaryLookupError = null,
                     verifiedBeneficiary = null,
                     hasConfirmedBankTransfer = false,
+                    paymentAttemptId = "",
+                    paymentAttemptExpiresAtMs = 0L,
                     submitError = null
                 )
             )
+        }
+    }
+
+    fun startPaymentAttempt() {
+        val state = _uiState.value
+        val form = state.paymentForm
+        val month = form.selectedEthiopianMonth
+        val year = form.selectedEthiopianYear.toIntOrNull()
+        val ownId = state.portalData?.student?.studentId?.takeIf { it.isNotBlank() }
+            ?: sessionManager.currentSession()?.studentId.orEmpty()
+        val beneficiaryId = if (form.recipientMode == PaymentRecipientMode.ANOTHER_STUDENT) {
+            form.verifiedBeneficiary?.studentId.orEmpty()
+        } else ownId
+        if (beneficiaryId.isBlank() || year == null) {
+            _uiState.update { it.copy(paymentForm = it.paymentForm.copy(submitError = "Verify the student and payment period first.")) }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(paymentForm = it.paymentForm.copy(isStartingPaymentAttempt = true, submitError = null)) }
+            when (val result = repository.startStudentPaymentAttempt(
+                StartPaymentAttemptRequest(beneficiaryId, month, year)
+            )) {
+                is ApiResult.Success -> {
+                    val attempt = result.data
+                    _uiState.update { current ->
+                        current.copy(paymentForm = current.paymentForm.copy(
+                            isStartingPaymentAttempt = false,
+                            paymentAttemptId = attempt.attemptId,
+                            paymentAttemptExpiresAtMs = attempt.expiresAtEpochMs,
+                            hasConfirmedBankTransfer = false
+                        ))
+                    }
+                }
+                is ApiResult.Error -> _uiState.update { current ->
+                    current.copy(paymentForm = current.paymentForm.copy(
+                        isStartingPaymentAttempt = false,
+                        submitError = result.message
+                    ))
+                }
+            }
         }
     }
 
@@ -976,6 +1031,9 @@ class StudentPortalViewModel(
             it.copy(
                 paymentForm = it.paymentForm.copy(
                     selectedEthiopianMonth = month,
+                    paymentAttemptId = "",
+                    paymentAttemptExpiresAtMs = 0L,
+                    hasConfirmedBankTransfer = false,
                     submitError = null,
                     submitSuccess = null
                 )
@@ -988,6 +1046,9 @@ class StudentPortalViewModel(
             it.copy(
                 paymentForm = it.paymentForm.copy(
                     selectedEthiopianYear = year.filter { ch -> ch.isDigit() }.take(4),
+                    paymentAttemptId = "",
+                    paymentAttemptExpiresAtMs = 0L,
+                    hasConfirmedBankTransfer = false,
                     submitError = null,
                     submitSuccess = null
                 )
@@ -1087,6 +1148,7 @@ class StudentPortalViewModel(
                 fileName = uploadFileName,
                 mimeType = uploadMimeType,
                 bankReference = effectiveRef,
+                paymentAttemptId = form.paymentAttemptId,
                 amount = parsedAmount,
                 ethiopianMonth = form.selectedEthiopianMonth,
                 ethiopianYear = yearInt,
@@ -1159,6 +1221,9 @@ class StudentPortalViewModel(
         val state = _uiState.value
         state.accountRestrictedMessage?.let { return it }
         val form = state.paymentForm
+        if (form.paymentAttemptId.isBlank() || form.paymentAttemptExpiresAtMs <= state.clockMillis) {
+            return "Start the 30-minute payment window before transferring and submitting your receipt."
+        }
         if (form.recipientMode == PaymentRecipientMode.ANOTHER_STUDENT) {
             val ben = form.verifiedBeneficiary
                 ?: return "Verify the beneficiary Student ID before submitting payment."

@@ -33,6 +33,24 @@ data class StudentApplication(
     val studentId: String = ""
 )
 
+data class PaymentAttempt(
+    val attemptId: String,
+    val createdAt: String = "",
+    val expiresAt: String = "",
+    val expiresAtEpochMs: Long = 0L,
+    val amount: Double? = null,
+    val currency: String = "ETB",
+    val beneficiaryStudentId: String = "",
+    val ethiopianMonth: Int = 0,
+    val ethiopianYear: Int = 0
+)
+
+data class StartPaymentAttemptRequest(
+    val beneficiaryStudentId: String,
+    val ethiopianMonth: Int,
+    val ethiopianYear: Int
+)
+
 data class PaymentSubmission(
     val id: String,
     val studentId: String = "",
@@ -98,6 +116,7 @@ data class PaymentEvidenceSubmissionRequest(
     val fileName: String,
     val mimeType: String,
     val bankReference: String,
+    val paymentAttemptId: String,
     val amount: Double?,
     val ethiopianMonth: Int,
     val ethiopianYear: Int,
@@ -114,6 +133,7 @@ data class PaymentEvidenceSubmissionRequest(
             fileName == other.fileName &&
             mimeType == other.mimeType &&
             bankReference == other.bankReference &&
+            paymentAttemptId == other.paymentAttemptId &&
             amount == other.amount &&
             ethiopianMonth == other.ethiopianMonth &&
             ethiopianYear == other.ethiopianYear &&
@@ -129,6 +149,7 @@ data class PaymentEvidenceSubmissionRequest(
         result = 31 * result + fileName.hashCode()
         result = 31 * result + mimeType.hashCode()
         result = 31 * result + bankReference.hashCode()
+        result = 31 * result + paymentAttemptId.hashCode()
         result = 31 * result + (amount?.hashCode() ?: 0)
         result = 31 * result + ethiopianMonth
         result = 31 * result + ethiopianYear

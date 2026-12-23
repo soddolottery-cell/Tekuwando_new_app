@@ -47,10 +47,18 @@ if (firestore) {
   - Returns ONLY masked non-PII verification fields (`studentId`, `fullName`, `belt`, `status`, `isActive`, `monthlyFee`, `currency`, `billingStatus`, `eligibleForPayment`). Never exposes phone, email, DOB, emergency contacts, or password hashes.
   - Rejects nonexistent students (`404`) and inactive students (`422 INACTIVE_STUDENT`).
   - Leaves existing `/students` and `/students/:id` admin/staff authorization untouched.
+- **`POST /student/payment-attempts`**:
+  - Requires an authenticated student and an active beneficiary student.
+  - Requires the configured active CBE destination to match account `100022659078`, account name `Biruk World Taekwondo Academy`, and provider CBE. If Firestore does not match, the API returns `503 CBE_PAYMENT_CONFIGURATION_INVALID` and does not create an attempt.
+  - Creates a server-issued payment attempt with a 30-minute expiry, Ethiopian billing period, authoritative fee, and a snapshot of the approved CBE destination.
+- **`GET /student/bank-settings`**:
+  - Returns only the approved CBE destination to the student workflow. When the stored destination is not verified, it returns no usable payment account and `paymentConfigurationValid: false`.
 - **`POST /student/payment-evidence`**:
-  - Supports both `multipart/form-data` and JSON.
-  - Derives `payerStudentId` strictly from the authenticated caller (`auth.studentId`) and attributes `beneficiaryStudentId` / `studentId` to the verified active recipient.
-  - Rejects inactive (`422`) and nonexistent (`404`) recipients, prevents duplicate active period payments (`409`), and always initializes submitted records as `pending`.
+  - Supports both `multipart/form-data` and JSON and requires the server-issued `paymentAttemptId`.
+  - Derives `payerStudentId` strictly from the authenticated caller (`auth.studentId`) and matches the receipt to the attempt's payer, beneficiary, Ethiopian billing period, and 30-minute validity window.
+  - Rejects inactive (`422`) and nonexistent (`404`) recipients, prevents duplicate active period payments (`409`), and initializes submitted records as `pending` for authorized admin verification.
+  - Uses the payment attempt ID as the submission document ID and marks the attempt `submitted`, preventing a second receipt from the same attempt.
+- The student payment workflow does not use Telegram. Students view the CBE details in the app, transfer through CBE, and submit the receipt in the app. Telegram webhook/photo code is retained separately as a legacy photo-ingestion path until native student and admin photo workflows are fully verified; it is not required for payment.
 - **Exams & Admin RBAC**:
   - `POST /student/exams/:examId/start` never includes `correct_answer` fields; grading runs server-side upon submit, and `/student/exam-results` returns rows only where `published = 1`.
   - All `/admin/*` endpoints strictly enforce `auth.role === 'ADMIN'` and return `403 Forbidden` otherwise.

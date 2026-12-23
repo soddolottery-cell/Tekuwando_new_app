@@ -310,6 +310,7 @@ class Phase7BackendAndOfflineUxTests {
                 fileName = "receipt.jpg",
                 mimeType = "image/jpeg",
                 bankReference = "FT999",
+                paymentAttemptId = "test-attempt-phase7",
                 ethiopianMonth = 2,
                 ethiopianYear = 2019,
                 amount = 1200.0

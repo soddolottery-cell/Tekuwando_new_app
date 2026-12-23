@@ -51,14 +51,15 @@ function makeMockFirestore() {
         currentMonthlyFee: 200,
         currency: 'ETB',
         bankName: 'Commercial Bank of Ethiopia',
-        bankAccountNumber: '1000456789012',
-        bankAccountHolder: 'Biruk Taekwondo Academy',
+        bankAccountNumber: '100022659078',
+        bankAccountHolder: 'Biruk World Taekwondo Academy',
       },
     ],
   ]);
 
   const paymentSubmissions = new Map();
   const paymentAccounts = new Map();
+  const paymentAttempts = new Map();
 
   const executor = {
     async getDocument(collectionPath, docId) {
@@ -70,6 +71,9 @@ function makeMockFirestore() {
       }
       if (collectionPath === 'paymentAccounts') {
         return paymentAccounts.get(docId) ?? null;
+      }
+      if (collectionPath === 'paymentAttempts') {
+        return paymentAttempts.get(docId) ?? null;
       }
       return null;
     },
@@ -101,6 +105,14 @@ function makeMockFirestore() {
         }
         return out;
       }
+      if (collectionId === 'paymentAttempts') {
+        const out = [];
+        for (const [id, data] of paymentAttempts.entries()) {
+          const ok = filters.every((f) => data[f.field] === f.value);
+          if (ok) out.push({ id, data });
+        }
+        return out;
+      }
       return [];
     },
     async createDocument(collectionId, docId, data) {
@@ -110,15 +122,24 @@ function makeMockFirestore() {
       if (collectionId === 'paymentAccounts') {
         paymentAccounts.set(docId, data);
       }
+      if (collectionId === 'paymentAttempts') {
+        paymentAttempts.set(docId, data);
+      }
     },
     async updateDocument(collectionId, docId, data) {
       if (collectionId === 'paymentAccounts') {
         paymentAccounts.set(docId, { ...(paymentAccounts.get(docId) ?? {}), ...data });
       }
+      if (collectionId === 'paymentAttempts') {
+        paymentAttempts.set(docId, { ...(paymentAttempts.get(docId) ?? {}), ...data });
+      }
+      if (collectionId === 'paymentSubmissions') {
+        paymentSubmissions.set(docId, { ...(paymentSubmissions.get(docId) ?? {}), ...data });
+      }
     },
   };
 
-  return { executor, paymentSubmissions, paymentAccounts };
+  return { executor, paymentSubmissions, paymentAccounts, paymentAttempts };
 }
 
 const studentAuth = {
@@ -195,13 +216,25 @@ test('8. Unauthorized request returns 401', async () => {
 });
 
 test('9 & 10. Pay for another student attributes payment to verified recipient with pending status and blocks duplicates', async () => {
-  const { executor, paymentSubmissions } = makeMockFirestore();
+  const { executor, paymentSubmissions, paymentAttempts } = makeMockFirestore();
   const url = new URL('https://biruk-taekwondo-api.biruktesfa8181.workers.dev/student/payment-evidence');
+  const attemptUrl = new URL('https://biruk-taekwondo-api.biruktesfa8181.workers.dev/student/payment-attempts');
+  const attemptReq = new Request(attemptUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ beneficiaryStudentId: '10001', ethiopianMonth: 3, ethiopianYear: 2019 }) });
+  const attemptRes = await handleFirestorePaymentRecipientRoutes(attemptReq, studentAuth, attemptUrl, executor);
+  assert.equal(attemptRes?.status, 201);
+  const attemptBody = await attemptRes.json();
+  assert.equal(attemptBody.attempt.status, 'open');
+  assert.equal(attemptBody.attempt.paymentProvider, 'CBE');
+  assert.equal(attemptBody.attempt.paymentAccountNumber, '100022659078');
+  assert.equal(attemptBody.attempt.paymentAccountName, 'Biruk World Taekwondo Academy');
+  assert.equal(attemptBody.attempt.expiresAtEpochMs - attemptBody.attempt.createdAtEpochMs, 30 * 60 * 1000);
+
   const req = new Request(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       payerStudentId: 'SPOOFED-ID',
+      paymentAttemptId: attemptBody.attempt.id,
       beneficiaryStudentId: '10001',
       bankReference: 'FT2019XYZ123',
       ethiopianMonth: 3,
@@ -221,6 +254,12 @@ test('9 & 10. Pay for another student attributes payment to verified recipient w
   // Server overrides client amount with authoritative recipient fee
   assert.equal(body.submission.amount, 200);
   assert.equal(paymentSubmissions.size, 1);
+  assert.equal(paymentAttempts.get(attemptBody.attempt.id).status, 'submitted');
+
+  // Replaying the same attempt cannot create a second payment record.
+  const retryReq = new Request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ paymentAttemptId: attemptBody.attempt.id, beneficiaryStudentId: '10001', bankReference: 'FT2019XYZ123', ethiopianMonth: 3, ethiopianYear: 2019, amount: 200 }) });
+  const retryRes = await handleFirestorePaymentRecipientRoutes(retryReq, studentAuth, url, executor);
+  assert.equal(retryRes?.status, 410);
 
   // Subsequent lookup for 10001 shows PENDING and blocks duplicate 409
   const lookupUrl = new URL('https://biruk-taekwondo-api.biruktesfa8181.workers.dev/student/payment-recipient?studentId=10001&ethiopianMonth=3&ethiopianYear=2019');
@@ -240,9 +279,10 @@ test('11. Authenticated student can fetch academy bank settings and unauthentica
   const authRes = await handleFirestorePaymentRecipientRoutes(new Request(url), studentAuth, url, executor);
   assert.equal(authRes?.status, 200);
   const body = await authRes.json();
-  assert.equal(body.bankName, 'Commercial Bank of Ethiopia');
-  assert.equal(body.bankAccountNumber, '1000456789012');
-  assert.equal(body.bankAccountHolder, 'Biruk Taekwondo Academy');
+  assert.equal(body.bankName, 'Commercial Bank of Ethiopia (CBE)');
+  assert.equal(body.bankAccountNumber, '100022659078');
+  assert.equal(body.bankAccountHolder, 'Biruk World Taekwondo Academy');
+  assert.equal(body.paymentConfigurationValid, true);
   assert.equal(body.currentMonthlyFee, 200);
 });
 
@@ -274,72 +314,34 @@ test('12. Non-ADMIN users are blocked from /admin/payment-accounts (401/403)', a
   assert.equal(coachRes?.status, 403);
 });
 
-test('13 & 14. ADMIN manages paymentAccounts while student bank-settings returns only active accounts', async () => {
+test('13. Student bank settings expose only the configured CBE destination', async () => {
   const { executor } = makeMockFirestore();
-  const baseUrl = 'https://biruk-taekwondo-api.biruktesfa8181.workers.dev';
+  const url = new URL('https://biruk-taekwondo-api.biruktesfa8181.workers.dev/student/bank-settings');
+  const res = await handleFirestorePaymentRecipientRoutes(new Request(url), studentAuth, url, executor);
+  assert.equal(res?.status, 200);
+  const body = await res.json();
+  assert.equal(body.paymentConfigurationValid, true);
+  assert.equal(body.accounts.length, 1);
+  assert.equal(body.accounts[0].accountNumber, '100022659078');
+  assert.equal(body.accounts[0].accountHolder, 'Biruk World Taekwondo Academy');
+});
 
-  // Create active CBE account
-  const cbeReq = new Request(new URL(`${baseUrl}/admin/payment-accounts`), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      bankName: 'Commercial Bank of Ethiopia',
-      accountNumber: '1000456789012',
-      accountHolder: 'Biruk Taekwondo Academy',
-      isActive: true,
-    }),
-  });
-  const cbeRes = await handleFirestorePaymentRecipientRoutes(cbeReq, adminAuth, new URL(cbeReq.url), executor);
-  assert.equal(cbeRes?.status, 201);
-  const cbeId = (await cbeRes.json()).account.id;
-
-  // Create active Telebirr account
-  const tbReq = new Request(new URL(`${baseUrl}/admin/payment-accounts`), {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      bankName: 'Telebirr Merchant',
-      accountNumber: '0911002233',
-      accountHolder: 'Biruk Taekwondo',
-      isActive: true,
-    }),
-  });
-  const tbRes = await handleFirestorePaymentRecipientRoutes(tbReq, adminAuth, new URL(tbReq.url), executor);
-  assert.equal(tbRes?.status, 201);
-  const tbId = (await tbRes.json()).account.id;
-
-  // Student sees both active accounts
-  const stuUrl = new URL(`${baseUrl}/student/bank-settings`);
-  const stuRes1 = await handleFirestorePaymentRecipientRoutes(new Request(stuUrl), studentAuth, stuUrl, executor);
-  assert.equal(stuRes1?.status, 200);
-  const stuBody1 = await stuRes1.json();
-  assert.equal(stuBody1.accounts.length, 2);
-
-  // Admin edits & deactivates CBE
-  const patchReq = new Request(new URL(`${baseUrl}/admin/payment-accounts/${cbeId}`), {
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      bankName: 'CBE Main Branch',
-      accountNumber: '1000999999999',
-      accountHolder: 'Biruk Taekwondo Academy',
-      isActive: false,
-    }),
-  });
-  const patchRes = await handleFirestorePaymentRecipientRoutes(patchReq, adminAuth, new URL(patchReq.url), executor);
-  assert.equal(patchRes?.status, 200);
-  assert.equal((await patchRes.json()).account.isActive, false);
-
-  // Admin GET lists both (1 active + 1 inactive)
-  const adminListUrl = new URL(`${baseUrl}/admin/payment-accounts`);
-  const adminListRes = await handleFirestorePaymentRecipientRoutes(new Request(adminListUrl), adminAuth, adminListUrl, executor);
-  const adminListBody = await adminListRes.json();
-  assert.equal(adminListBody.accounts.length, 2);
-
-  // Student sees strictly active Telebirr account only
-  const stuRes2 = await handleFirestorePaymentRecipientRoutes(new Request(stuUrl), studentAuth, stuUrl, executor);
-  const stuBody2 = await stuRes2.json();
-  assert.equal(stuBody2.accounts.length, 1);
-  assert.equal(stuBody2.accounts[0].id, tbId);
-  assert.equal(stuBody2.bankName, 'Telebirr Merchant');
+test('14. Payment attempt is refused when the configured CBE destination is wrong', async () => {
+  const { executor } = makeMockFirestore();
+  const wrongAccount = {
+    bankName: 'Commercial Bank of Ethiopia',
+    bankAccountNumber: '999999999999',
+    bankAccountHolder: 'Wrong Account',
+    currentMonthlyFee: 200,
+    currency: 'ETB',
+  };
+  executor.getDocument = async (collectionPath, docId) => {
+    if (collectionPath === 'feeSettings' && docId === 'current') return wrongAccount;
+    return null;
+  };
+  const url = new URL('https://biruk-taekwondo-api.biruktesfa8181.workers.dev/student/payment-attempts');
+  const req = new Request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ beneficiaryStudentId: '10001', ethiopianMonth: 4, ethiopianYear: 2019 }) });
+  const res = await handleFirestorePaymentRecipientRoutes(req, studentAuth, url, executor);
+  assert.equal(res?.status, 503);
+  assert.equal((await res.json()).code, 'CBE_PAYMENT_CONFIGURATION_INVALID');
 });
