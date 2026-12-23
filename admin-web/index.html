@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <meta name="description" content="Biruk World Taekwondo Academy administration portal">
+  <title>Biruk World — Academy Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+Ethiopic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main id="loginView" class="login-shell">
+    <section class="login-brand">
+      <div class="brand-mark">B<span>W</span></div>
+      <p class="eyebrow">BIRUK WORLD TAEKWONDO</p>
+      <h1>Discipline.<br>Progress.<br><em>Excellence.</em></h1>
+      <p class="brand-note">Academy operations, student progress and administration — in one place.</p>
+      <div class="login-belt" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </section>
+    <section class="login-panel">
+      <div class="mobile-brand"><div class="brand-mark">B<span>W</span></div><span>Biruk World</span></div>
+      <p class="eyebrow">STAFF ACCESS</p>
+      <h2>Welcome back</h2>
+      <p class="muted">Sign in with your academy staff account.</p>
+      <form id="loginForm">
+        <label for="email">Staff email</label>
+        <input id="email" name="email" type="email" autocomplete="username" placeholder="name@academy.com" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+        <button class="primary-btn full" id="loginButton" type="submit">Sign in <span>→</span></button>
+        <p id="loginError" class="form-error" role="alert"></p>
+      </form>
+      <p class="login-foot">Authorized academy staff only · Secure session</p>
+    </section>
+  </main>
+
+  <div id="appView" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="side-brand"><div class="brand-mark small">B<span>W</span></div><div><strong>Biruk World</strong><small>TAEKWONDO ACADEMY</small></div></div>
+      <div class="side-label">WORKSPACE</div>
+      <nav id="navigation" aria-label="Main navigation">
+        <button class="nav-item active" data-page="overview"><span class="nav-icon">◫</span>Overview</button>
+        <button class="nav-item" data-page="students"><span class="nav-icon">♙</span>Students</button>
+        <button class="nav-item" data-page="applications"><span class="nav-icon">＋</span>Applications <b id="applicationBadge" class="nav-badge hidden">0</b></button>
+        <button class="nav-item" data-page="payments"><span class="nav-icon">◇</span>Payments</button>
+        <button class="nav-item" data-page="attendance"><span class="nav-icon">◷</span>Attendance</button>
+        <button class="nav-item" data-page="exams"><span class="nav-icon">▤</span>Exams & belts</button>
+        <button class="nav-item" data-page="staff"><span class="nav-icon">♧</span>Staff & coaches</button>
+        <button class="nav-item" data-page="schedule"><span class="nav-icon">▦</span>Training schedule</button>
+        <button class="nav-item" data-page="reports"><span class="nav-icon">▥</span>Reports & exports</button>
+      </nav>
+      <div class="side-bottom"><div class="security-note"><span class="status-dot"></span><span>Connected to academy API</span></div><button id="logoutButton" class="logout-btn">↪ &nbsp; Sign out</button></div>
+    </aside>
+    <section class="main-area">
+      <header class="topbar">
+        <button id="menuButton" class="menu-button" aria-label="Toggle navigation">☰</button>
+        <div class="crumb">Academy <span>/</span> <strong id="currentPageLabel">Overview</strong></div>
+        <div class="top-actions"><span id="todayLabel" class="today-label"></span><div class="avatar" id="userAvatar">BW</div><div class="user-meta"><strong id="userName">Staff member</strong><small id="userRole">STAFF</small></div></div>
+      </header>
+      <div class="content" id="pageContent">
+        <section class="welcome-row"><div><p class="eyebrow">ACADEMY OVERVIEW</p><h1>Good day, <span id="welcomeName">team</span>.</h1><p class="muted">Here is the latest information available from your academy system.</p></div><button class="outline-btn" id="refreshButton">↻ &nbsp; Refresh data</button></section>
+        <div id="apiNotice" class="notice hidden" role="status"></div>
+        <section class="metric-grid" id="metricGrid">
+          <article class="metric-card"><span class="metric-label">Students loaded</span><strong id="metricStudents">—</strong><small>Current API page only</small></article>
+          <article class="metric-card"><span class="metric-label">Applications</span><strong id="metricApplications">—</strong><small>Pending review, if available</small></article>
+          <article class="metric-card"><span class="metric-label">Payment receipts</span><strong id="metricPayments">—</strong><small>Awaiting review, if available</small></article>
+          <article class="metric-card"><span class="metric-label">Staff records</span><strong id="metricStaff">—</strong><small>From staff directory API</small></article>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">OPERATIONS</p><h2>Needs your attention</h2></div><span class="subtle">Live API results</span></div>
+          <div id="attentionList" class="attention-list"><div class="loading-line"></div><div class="loading-line short"></div></div>
+        </section>
+        <section class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">QUICK ACCESS</p><h2>Academy management</h2></div></div>
+          <div class="quick-grid">
+            <button data-page="students" class="quick-card"><span>♙</span><strong>Student records</strong><small>Search and manage profiles</small></button>
+            <button data-page="applications" class="quick-card"><span>＋</span><strong>New applications</strong><small>Review registration requests</small></button>
+            <button data-page="payments" class="quick-card"><span>◇</span><strong>Fee verification</strong><small>Review submitted receipts</small></button>
+            <button data-page="attendance" class="quick-card"><span>◷</span><strong>Attendance</strong><small>Training attendance records</small></button>
+          </div>
+        </section>
+      </div>
+    </section>
+  </div>
+  <script src="./app.js" defer></script>
+</body>
+</html>
