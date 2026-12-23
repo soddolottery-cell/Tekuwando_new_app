@@ -165,7 +165,7 @@
   async function loadPage(page) {
     const cfg = pageConfig[page];
     if (!cfg) return;
-    $("pageContent").innerHTML = '<div class="page-title"><div><h1>'+cfg.title+'</h1><p>'+cfg.desc+'</p></div><button class="outline-btn" id="pageRefresh">↻ Refresh</button></div><div id="pageBody"><div class="loading-line"></div></div>';
+    $("pageContent").innerHTML = '<div class="page-title"><div><h1>'+cfg.title+'</h1><p>'+cfg.desc+'</p></div><button class="outline-btn" id="pageRefresh">↻ Refresh</button></div>'+(page === "payments" ? '<section class="panel payment-accounts-panel"><div class="panel-heading"><div><p class="eyebrow">ACADEMY PAYMENT DESTINATIONS</p><h2>Recipient bank accounts</h2></div><span class="subtle">Active accounts from API</span></div><div id="paymentAccountsPanel"><div class="loading-line"></div></div></section>' : '')+'<div id="pageBody"><div class="loading-line"></div></div>';
     $("pageRefresh").addEventListener("click", () => loadPage(page));
     try {
       state.nextPageToken = null;
