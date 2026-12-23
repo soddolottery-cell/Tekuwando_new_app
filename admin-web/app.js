@@ -342,6 +342,7 @@
   }
   async function exportStudentCsv(initialRows) {
     if (!initialRows.length) { showNotice("No student records are available to export.",true); return; }
+    if (!window.confirm("Download the complete student directory? The file includes student phone numbers and emergency-contact details. Keep it private and share only with authorized academy staff.")) return;
     let rows = initialRows.slice(), token = state.nextPageToken, pages = 0;
     while (token && pages < 100) {
       const body = await request("/students?limit=100&pageToken="+encodeURIComponent(token));
