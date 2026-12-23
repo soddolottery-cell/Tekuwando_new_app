@@ -563,6 +563,47 @@ export async function handleFirestorePaymentRecipientRoutes(
     });
   }
 
+  // 1b. Server-authoritative 30-minute student payment attempt.
+  if (method === 'POST' && path === '/student/payment-attempts') {
+    if (!auth || auth.role !== 'STUDENT' || !auth.studentId) {
+      return jsonResponse({ success: false, error: 'Student account required.' }, 403);
+    }
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!body) return jsonResponse({ success: false, error: 'Invalid payment attempt payload.' }, 400);
+    const beneficiaryId = String(body.beneficiaryStudentId || auth.studentId).trim();
+    const ethMonth = Number(body.ethiopianMonth);
+    const ethYear = Number(body.ethiopianYear);
+    if (!isValidStudentId(beneficiaryId) || !Number.isInteger(ethMonth) || ethMonth < 1 || ethMonth > 13 ||
+        !Number.isInteger(ethYear) || ethYear < 2010) {
+      return jsonResponse({ success: false, error: 'Valid beneficiary and Ethiopian billing period are required.' }, 400);
+    }
+    const beneficiary = await findFirestoreStudent(firestore, beneficiaryId);
+    if (!beneficiary) return jsonResponse({ success: false, error: 'Beneficiary student was not found.' }, 404);
+    if (!isStudentActive(beneficiary.data)) {
+      return jsonResponse({ success: false, code: 'INACTIVE_STUDENT', error: 'Inactive students cannot receive fee payments.' }, 422);
+    }
+    const resolvedId = String(beneficiary.data.studentId || beneficiary.data.student_id || beneficiary.docId);
+    const existing = await findActivePeriodSubmission(firestore, resolvedId, ethMonth, ethYear);
+    if (existing) {
+      const status = existing.status === 'approved' || existing.status === 'paid' ? 'PAID' : 'PENDING';
+      return jsonResponse({ success: false, code: 'DUPLICATE_PERIOD_PAYMENT',
+        error: status === 'PAID' ? 'This billing period is already paid.' : 'A payment receipt is already awaiting verification.' }, 409);
+    }
+    const now = Date.now();
+    const attemptId = crypto.randomUUID();
+    const createdAt = new Date(now).toISOString();
+    const expiresAt = new Date(now + 30 * 60 * 1000).toISOString();
+    const fee = await resolveFeeSettingsFromFirestore(firestore, beneficiary.data);
+    const attempt = {
+      id: attemptId, attemptId, payerStudentId: auth.studentId.trim(),
+      beneficiaryStudentId: resolvedId, ethiopianMonth: ethMonth, ethiopianYear: ethYear,
+      amount: fee.monthlyFee, currency: fee.currency, status: 'open',
+      createdAt, expiresAt, createdAtEpochMs: now, expiresAtEpochMs: now + 30 * 60 * 1000,
+    };
+    await firestore.createDocument('paymentAttempts', attemptId, attempt);
+    return jsonResponse({ success: true, attempt }, 201);
+  }
+
   // 2. Payment Evidence Submission (self or third-party recipient)
   if (method === 'POST' && (path === '/student/payment-evidence' || path === '/student/payment-evidence-v2')) {
     if (!auth) {
@@ -577,6 +618,15 @@ export async function handleFirestorePaymentRecipientRoutes(
       return jsonResponse({ success: false, error: 'Invalid payment submission payload.' }, 400);
     }
 
+    const attemptId = String(body.paymentAttemptId || body.attemptId || '').trim();
+    if (!attemptId) return jsonResponse({ success: false, error: 'A valid 30-minute payment attempt is required.', code: 'PAYMENT_ATTEMPT_REQUIRED' }, 400);
+    const paymentAttempt = await firestore.getDocument('paymentAttempts', attemptId);
+    if (!paymentAttempt || String(paymentAttempt.payerStudentId || '').toLowerCase() !== auth.studentId.toLowerCase()) {
+      return jsonResponse({ success: false, error: 'Payment attempt was not found for this student.', code: 'INVALID_PAYMENT_ATTEMPT' }, 403);
+    }
+    if (String(paymentAttempt.status || '') !== 'open' || Date.now() > Number(paymentAttempt.expiresAtEpochMs || 0)) {
+      return jsonResponse({ success: false, error: 'The 30-minute payment window has expired. Start a new payment attempt.', code: 'PAYMENT_ATTEMPT_EXPIRED' }, 410);
+    }
     const targetId = String(
       body.beneficiaryStudentId || body.recipientStudentId || auth.studentId
     ).trim();
@@ -620,6 +670,13 @@ export async function handleFirestorePaymentRecipientRoutes(
       );
     }
 
+    if (
+      String(paymentAttempt.beneficiaryStudentId || '').toLowerCase() !== recipientId.toLowerCase() ||
+      Number(paymentAttempt.ethiopianMonth) !== ethMonth ||
+      Number(paymentAttempt.ethiopianYear) !== ethYear
+    ) {
+      return jsonResponse({ success: false, error: 'Payment attempt does not match the selected beneficiary or billing period.', code: 'PAYMENT_ATTEMPT_MISMATCH' }, 409);
+    }
     const periodLabel = `${ethMonthName(ethMonth)} ${ethYear} E.C.`;
     const activeExisting = await findActivePeriodSubmission(firestore, recipientId, ethMonth, ethYear);
     if (activeExisting) {
@@ -649,12 +706,13 @@ export async function handleFirestorePaymentRecipientRoutes(
         : 0;
 
     const isThirdParty = recipientId.toLowerCase() !== payerStudentId.toLowerCase();
-    const submissionId = crypto.randomUUID();
+    const submissionId = attemptId;
     const nowIso = new Date().toISOString();
 
     const docData = {
       id: submissionId,
       submissionId,
+      paymentAttemptId: attemptId,
       studentId: recipientId,
       studentName: recipientName,
       payerStudentId,
@@ -674,7 +732,20 @@ export async function handleFirestorePaymentRecipientRoutes(
       submittedAt: nowIso,
     };
 
-    await firestore.createDocument('paymentSubmissions', submissionId, docData);
+    try {
+      // Reusing the attempt ID as the submission document ID makes retries idempotent:
+      // Firestore will reject a second create for the same attempt.
+      await firestore.createDocument('paymentSubmissions', submissionId, docData);
+    } catch (error) {
+      const alreadySubmitted = await firestore.getDocument('paymentSubmissions', submissionId);
+      if (alreadySubmitted) {
+        return jsonResponse({ success: true, submission: alreadySubmitted, duplicateRetry: true }, 200);
+      }
+      throw error;
+    }
+    if (firestore.updateDocument) {
+      await firestore.updateDocument('paymentAttempts', attemptId, { ...paymentAttempt, status: 'submitted', submissionId, submittedAt: nowIso });
+    }
 
     return jsonResponse({ success: true, submission: docData }, 201);
   }
