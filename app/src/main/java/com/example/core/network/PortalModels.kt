@@ -33,6 +33,24 @@ data class StudentApplication(
     val studentId: String = ""
 )
 
+data class PaymentAttempt(
+    val attemptId: String,
+    val createdAt: String = "",
+    val expiresAt: String = "",
+    val expiresAtEpochMs: Long = 0L,
+    val amount: Double? = null,
+    val currency: String = "ETB",
+    val beneficiaryStudentId: String = "",
+    val ethiopianMonth: Int = 0,
+    val ethiopianYear: Int = 0
+)
+
+data class StartPaymentAttemptRequest(
+    val beneficiaryStudentId: String,
+    val ethiopianMonth: Int,
+    val ethiopianYear: Int
+)
+
 data class PaymentSubmission(
     val id: String,
     val studentId: String = "",
