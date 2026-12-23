@@ -93,3 +93,22 @@ The app must retrieve the active payment destination from the server-side academ
 3. Verify receipt persistence in R2 and payment submission visibility in the admin portal.
 4. Add tests for attempt ownership, period/beneficiary mismatch, expiry, duplicate retries and existing active-period locks.
 5. Confirm photo upload/retrieval and admin photo management, then remove only the obsolete Telegram student workflow.
+
+## Implementation progress — Android integration started
+
+- Added Android API support for authenticated `POST /student/payment-attempts`.
+- Added payment-attempt response/request models and repository parsing.
+- Added payment attempt ID to multipart receipt submissions and JSON fallback.
+- Added ViewModel action to create the attempt before the student transfers.
+- Added a 30-minute countdown to the student payment screen.
+- The screen gates the transfer flow unless the configured beneficiary account matches the approved CBE account details.
+- Receipt submission now requires a non-expired attempt ID; the Worker remains the final authority on expiry and ownership.
+
+## Verification still required
+
+- Run Android Gradle compilation and unit tests; no build has been run yet.
+- Review payment attempt and evidence upload behavior, including Firestore write/update semantics and actual receipt-file persistence.
+- Verify active CBE account configuration on the live server before enabling the student payment flow.
+- Add/verify automated tests for expiry, payer/beneficiary/period mismatch, duplicate pending/paid periods, and idempotent retries.
+- Complete Telegram student workflow removal only after native student-photo retrieval and admin photo upload/delete are verified.
+- Keep this PR draft; do not deploy or merge until verification is complete.
