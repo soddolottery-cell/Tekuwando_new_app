@@ -1,0 +1,201 @@
+(() => {
+  "use strict";
+  const API_BASE = "https://biruk-taekwondo-api.biruktesfa8181.workers.dev";
+  const $ = (id) => document.getElementById(id);
+  const state = { token: sessionStorage.getItem("bw_token") || "", user: sessionStorage.getItem("bw_user") || "Staff member", role: sessionStorage.getItem("bw_role") || "STAFF", page: "overview", cache: {} };
+
+  function pickObject(root) {
+    if (!root || typeof root !== "object") return {};
+    return root.data && typeof root.data === "object" ? root.data :
+      root.session && typeof root.session === "object" ? root.session :
+      root.result && typeof root.result === "object" ? root.result : root;
+  }
+  function findToken(root) {
+    const candidates = [root, root?.data, root?.session, root?.result, root?.user, root?.admin, root?.data?.user, root?.data?.admin];
+    for (const obj of candidates) {
+      if (!obj || typeof obj !== "object") continue;
+      for (const key of ["idToken","token","accessToken","access_token","firebaseToken","jwt","sessionToken"]) {
+        if (typeof obj[key] === "string" && obj[key]) return obj[key];
+      }
+    }
+    return "";
+  }
+  function findValue(root, keys, fallback = "") {
+    const objects = [root, root?.data, root?.session, root?.result, root?.user, root?.admin, root?.data?.user, root?.data?.admin];
+    for (const obj of objects) for (const key of keys) if (obj && obj[key] != null && String(obj[key]).trim()) return String(obj[key]);
+    return fallback;
+  }
+  async function request(path, options = {}) {
+    const headers = { Accept: "application/json", ...(options.headers || {}) };
+    if (state.token) headers.Authorization = "Bearer " + state.token;
+    if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+    const response = await fetch(API_BASE + path, { ...options, headers });
+    const raw = await response.text();
+    let body = {};
+    try { body = raw ? JSON.parse(raw) : {}; } catch { throw new Error("The server returned an invalid response. Please contact the administrator."); }
+    if (!response.ok) throw new Error(body.error || body.message || ("Request failed (" + response.status + ")."));
+    if (body.success === false) throw new Error(body.error || body.message || "The request was not completed.");
+    return body;
+  }
+  function unwrapList(body, keys = []) {
+    if (Array.isArray(body)) return body;
+    const objects = [body, body?.data, body?.result, body?.data?.data];
+    for (const obj of objects) {
+      if (Array.isArray(obj)) return obj;
+      for (const key of [...keys, "items","results","records","rows"]) if (Array.isArray(obj?.[key])) return obj[key];
+    }
+    return [];
+  }
+  function showNotice(message, isError = false) {
+    const el = $("apiNotice");
+    if (!el) return;
+    el.textContent = message;
+    el.classList.toggle("error", isError);
+    el.classList.remove("hidden");
+  }
+  function clearNotice() { $("apiNotice")?.classList.add("hidden"); }
+  function safe(value) { return value == null || value === "" ? "—" : String(value); }
+  function statusPill(value) {
+    const text = safe(value);
+    const cls = text.toLowerCase().replace(/[^a-z]+/g, "-");
+    return '<span class="pill ' + cls + '">' + text.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) + "</span>";
+  }
+  function esc(value) { return safe(value).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+  function setUser() {
+    $("userName").textContent = state.user;
+    $("welcomeName").textContent = state.user.split(" ")[0] || "team";
+    $("userRole").textContent = state.role.replaceAll("_", " ");
+    $("userAvatar").textContent = state.user.split(/\s+/).slice(0,2).map(x => x[0] || "").join("").toUpperCase() || "BW";
+    $("todayLabel").textContent = new Intl.DateTimeFormat("en-ET", { dateStyle: "medium" }).format(new Date());
+  }
+  function enterApp() {
+    $("loginView").classList.add("hidden");
+    $("appView").classList.remove("hidden");
+    setUser();
+    loadOverview();
+  }
+  function logout() {
+    ["bw_token","bw_user","bw_role"].forEach(k => sessionStorage.removeItem(k));
+    state.token = ""; state.user = "Staff member"; state.role = "STAFF";
+    $("appView").classList.add("hidden");
+    $("loginView").classList.remove("hidden");
+    $("password").value = "";
+  }
+  $("loginForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = $("loginButton");
+    const error = $("loginError");
+    error.textContent = "";
+    button.disabled = true; button.textContent = "Signing in…";
+    try {
+      const result = await request("/auth/login", { method: "POST", body: JSON.stringify({ email: $("email").value.trim(), password: $("password").value }) });
+      const token = findToken(result);
+      if (!token) throw new Error("Login response did not include an authentication token. Please contact the administrator.");
+      const role = findValue(result, ["role"], "STAFF").toUpperCase();
+      const user = findValue(result, ["displayName","name","fullName","full_name","email"], $("email").value.trim());
+      if (["STUDENT","PARENT","GUARDIAN"].includes(role)) throw new Error("This portal is for academy staff accounts only.");
+      state.token = token; state.role = role; state.user = user;
+      sessionStorage.setItem("bw_token", token);
+      sessionStorage.setItem("bw_user", user);
+      sessionStorage.setItem("bw_role", role);
+      enterApp();
+    } catch (err) { error.textContent = err.message || "Unable to sign in."; }
+    finally { button.disabled = false; button.innerHTML = 'Sign in <span>→</span>'; }
+  });
+  $("logoutButton").addEventListener("click", logout);
+  $("refreshButton").addEventListener("click", () => state.page === "overview" ? loadOverview() : loadPage(state.page));
+  $("menuButton").addEventListener("click", () => $("sidebar").classList.toggle("menu-open"));
+  document.addEventListener("click", event => {
+    const button = event.target.closest("[data-page]");
+    if (button) navigate(button.dataset.page);
+  });
+
+  function navigate(page) {
+    state.page = page;
+    document.querySelectorAll(".nav-item").forEach(btn => btn.classList.toggle("active", btn.dataset.page === page));
+    const labels = {overview:"Overview",students:"Students",applications:"Applications",payments:"Payments",attendance:"Attendance",exams:"Exams & belts",staff:"Staff & coaches",schedule:"Training schedule",reports:"Reports & exports"};
+    $("currentPageLabel").textContent = labels[page] || "Overview";
+    $("sidebar").classList.remove("menu-open");
+    if (page === "overview") {
+      $("pageContent").innerHTML = '<section class="welcome-row"><div><p class="eyebrow">ACADEMY OVERVIEW</p><h1>Good day, <span id="welcomeName"></span>.</h1><p class="muted">Latest information from your academy system.</p></div><button class="outline-btn" id="refreshButton">↻ &nbsp; Refresh data</button></section><div id="apiNotice" class="notice hidden" role="status"></div><section class="metric-grid" id="metricGrid"></section><section class="panel"><div class="panel-heading"><div><p class="eyebrow">OPERATIONS</p><h2>Needs your attention</h2></div></div><div id="attentionList" class="attention-list"></div></section>';
+      $("welcomeName").textContent = state.user.split(" ")[0] || "team";
+      $("refreshButton").addEventListener("click", loadOverview);
+      loadOverview();
+    } else loadPage(page);
+  }
+  const pageConfig = {
+    students:{title:"Student records",desc:"Search and review student profiles.",endpoint:"/students?page=1&limit=100",keys:["students","items"],columns:[["student_id","Student ID"],["studentId","Student ID"],["full_name","Full name"],["fullName","Full name"],["gender","Gender"],["belt","Belt"],["status","Status"],["training_group","Group"],["trainingGroup","Group"]]},
+    applications:{title:"Student applications",desc:"Review student self-registration requests.",endpoint:"/admin/student-applications",keys:["applications"],columns:[["fullName","Applicant"],["name","Applicant"],["phone","Phone"],["dateOfBirth","Date of birth"],["gender","Gender"],["status","Status"],["submittedAt","Submitted"]]},
+    payments:{title:"Payment verification",desc:"Review submitted payment evidence.",endpoint:"/admin/payment-submissions",keys:["submissions","payments"],columns:[["studentId","Student ID"],["studentName","Student"],["beneficiary_student_id","Student ID"],["beneficiary_name","Student"],["amount","Amount (ETB)"],["bankReference","Reference"],["ethiopian_month","E.C. month"],["ethiopian_year","E.C. year"],["status","Status"],["submittedAt","Submitted"]]},
+    attendance:{title:"Attendance",desc:"Training attendance records returned by the academy API.",endpoint:"/admin/attendance",keys:["attendance","records"],columns:[["studentId","Student ID"],["studentName","Student"],["sessionDate","Date"],["session_date","Date"],["sessionName","Session"],["status","Status"],["recordedBy","Recorded by"]]},
+    exams:{title:"Exams & belts",desc:"Online exam management data.",endpoint:"/admin/exams",keys:["exams"],columns:[["title","Exam"],["category","Category"],["targetBelt","Target belt"],["startAt","Starts"],["closeAt","Closes"],["isPublished","Published"],["isClosed","Closed"]]},
+    staff:{title:"Staff & coaches",desc:"Academy staff directory.",endpoint:"/admin/staff",keys:["staff","members"],columns:[["name","Name"],["email","Email"],["phone","Phone"],["role","Role"],["specialization","Specialization"],["is_active","Active"]]},
+    schedule:{title:"Training schedule",desc:"Academy classes and coaching timetable.",endpoint:"/admin/schedule",keys:["schedule","items"],columns:[["day_of_week","Day"],["dayOfWeek","Day"],["time_range","Time"],["timeRange","Time"],["group_name","Group"],["groupName","Group"],["coach","Coach"],["location","Location"]]},
+    reports:{title:"Reports & exports",desc:"Export actions are not enabled until the server-side, role-aware export service is verified.",endpoint:"/admin/audit-logs",keys:["logs","auditLogs"],columns:[["created_at","Date"],["createdAt","Date"],["actor_email","Actor"],["actorEmail","Actor"],["action","Action"],["target_type","Record type"],["target_id","Record ID"]]}
+  };
+  async function loadPage(page) {
+    const cfg = pageConfig[page];
+    if (!cfg) return;
+    $("pageContent").innerHTML = '<div class="page-title"><div><h1>'+cfg.title+'</h1><p>'+cfg.desc+'</p></div><button class="outline-btn" id="pageRefresh">↻ Refresh</button></div><div id="pageBody"><div class="loading-line"></div></div>';
+    $("pageRefresh").addEventListener("click", () => loadPage(page));
+    try {
+      const body = await request(cfg.endpoint);
+      const rows = unwrapList(body, cfg.keys);
+      state.cache[page] = rows;
+      renderDataTable(cfg, rows);
+      if (page === "applications") updateBadge(rows.filter(x => String(x.status || "PENDING").toUpperCase() === "PENDING").length);
+    } catch (err) {
+      $("pageBody").innerHTML = '<div class="page-error">'+esc(err.message)+'<p>Confirm that this route is deployed on the production Worker and that your staff role has permission.</p></div>';
+    }
+  }
+  function updateBadge(count) {
+    const badge = $("applicationBadge");
+    badge.textContent = String(count);
+    badge.classList.toggle("hidden", !count);
+  }
+  function renderDataTable(cfg, rows) {
+    const body = $("pageBody");
+    if (!rows.length) { body.innerHTML = '<div class="panel empty-state">No records were returned by this endpoint.</div>'; return; }
+    const keys = [];
+    for (const [key,label] of cfg.columns) if (rows.some(row => row && Object.prototype.hasOwnProperty.call(row,key)) && !keys.some(x=>x.key===key)) keys.push({key,label});
+    if (!keys.length) { body.innerHTML = '<div class="panel empty-state">Records were returned, but their field names do not match the current display mapping. No data has been discarded.</div>'; return; }
+    const tools = cfg.title === "Student records" ? '<div class="table-tools"><input id="localSearch" type="search" placeholder="Filter the loaded records…"><span class="subtle">'+rows.length+' loaded</span></div>' : '<div class="table-tools"><span class="subtle">'+rows.length+' records returned</span></div>';
+    body.innerHTML = tools + '<div class="table-wrap"><table><thead><tr>'+keys.map(k=>'<th>'+esc(k.label)+'</th>').join("")+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+keys.map(k=>'<td>'+((k.key==="status"||k.key==="is_active")?statusPill(row[k.key]):esc(row[k.key]))+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+    const search = $("localSearch");
+    if (search) search.addEventListener("input", () => {
+      const term = search.value.toLowerCase();
+      body.querySelectorAll("tbody tr").forEach(tr => tr.classList.toggle("hidden", !tr.textContent.toLowerCase().includes(term)));
+    });
+  }
+  async function loadOverview() {
+    clearNotice();
+    $("metricStudents").textContent = "…"; $("metricApplications").textContent = "…"; $("metricPayments").textContent = "…"; $("metricStaff").textContent = "…";
+    const jobs = [
+      ["students", "/students?page=1&limit=100", ["students","items"]],
+      ["applications", "/admin/student-applications", ["applications"]],
+      ["payments", "/admin/payment-submissions", ["submissions","payments"]],
+      ["staff", "/admin/staff", ["staff","members"]]
+    ];
+    const results = await Promise.all(jobs.map(async ([key,path,keys]) => {
+      try { const body = await request(path); const rows = unwrapList(body, keys); state.cache[key] = rows; return {key,rows}; }
+      catch (error) { return {key,error}; }
+    }));
+    const byKey = Object.fromEntries(results.map(x=>[x.key,x]));
+    const count = (key) => byKey[key]?.rows?.length ?? "—";
+    $("metricStudents").textContent = count("students");
+    $("metricApplications").textContent = byKey.applications?.rows ? byKey.applications.rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : "—";
+    $("metricPayments").textContent = byKey.payments?.rows ? byKey.payments.rows.filter(x=>["PENDING","SUBMITTED"].includes(String(x.status||"").toUpperCase())).length : "—";
+    $("metricStaff").textContent = count("staff");
+    updateBadge(byKey.applications?.rows ? byKey.applications.rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : 0);
+    $("attentionList").innerHTML = [
+      {key:"applications",label:"Applications to review",detail:"Student registration requests"},
+      {key:"payments",label:"Receipts to verify",detail:"Submitted payment evidence"},
+      {key:"staff",label:"Staff directory",detail:"Staff records available"}
+    ].map(item=>'<button class="attention-item" data-page="'+(item.key==="staff"?"staff":item.key)+'"><span class="count">'+(byKey[item.key]?.rows ? (item.key==="applications" ? byKey[item.key].rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : item.key==="payments" ? byKey[item.key].rows.filter(x=>["PENDING","SUBMITTED"].includes(String(x.status||"").toUpperCase())).length : byKey[item.key].rows.length) : "—")+'</span><span><strong>'+item.label+'</strong><small>'+item.detail+'</small></span></button>').join("");
+    const failures = results.filter(x=>x.error);
+    if (failures.length) showNotice("Some dashboard sections could not load ("+failures.map(x=>x.key).join(", ")+"). The portal is showing only data returned by the live API; missing values are not estimated.", true);
+    if (byKey.students?.rows) $("metricStudents").parentElement.querySelector("small").textContent = "First API page · up to 100 records";
+  }
+
+  if (state.token) enterApp();
+})();
