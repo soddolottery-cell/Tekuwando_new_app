@@ -153,7 +153,7 @@
     } else loadPage(page);
   }
   const pageConfig = {
-    students:{title:"Student records",desc:"Search and review student profiles.",endpoint:"/students?limit=100",keys:["students","items"],columns:[["studentId","Student ID"],["student_id","Student ID"],["name","Name"],["full_name","Name"],["fullName","Name"],["gender","Gender"],["currentBelt","Belt"],["belt","Belt"],["status","Status"]]},
+    students:{title:"Student records",desc:"Search and review student profiles.",endpoint:"/students?limit=100",keys:["students","items"],columns:[["studentId","Student ID"],["student_id","Student ID"],["name","Name"],["full_name","Name"],["fullName","Name"],["gender","Gender"],["currentBelt","Belt"],["belt","Belt"],["paymentStatus","Payment Status"],["status","Status"]]},
     applications:{title:"Student applications",desc:"Review student self-registration requests.",endpoint:"/admin/student-applications",keys:["applications"],columns:[["fullName","Applicant"],["name","Applicant"],["phone","Phone"],["dateOfBirth","Date of birth"],["gender","Gender"],["status","Status"],["submittedAt","Submitted"]]},
     payments:{title:"Payment verification",desc:"Review submitted payment evidence.",endpoint:"/admin/payment-submissions",keys:["submissions","payments"],columns:[["studentId","Student ID"],["studentName","Student"],["beneficiary_student_id","Student ID"],["beneficiary_name","Student"],["amount","Amount (ETB)"],["bankReference","Reference"],["ethiopian_month","E.C. month"],["ethiopian_year","E.C. year"],["recipientName","Recipient name"],["recipient_name","Recipient name"],["recipientAccount","Recipient account"],["recipientAccountNumber","Recipient account"],["recipientBank","Recipient bank"],["recipientPhone","Recipient phone"],["senderName","Sender"],["paymentMethod","Method"],["transactionReference","Transaction reference"],["status","Status"],["submittedAt","Submitted"]]},
     attendance:{title:"Attendance",desc:"Training attendance records returned by the academy API.",endpoint:"/admin/attendance",keys:["attendance","records"],columns:[["studentId","Student ID"],["studentName","Student"],["sessionDate","Date"],["session_date","Date"],["sessionName","Session"],["status","Status"],["recordedBy","Recorded by"]]},
@@ -172,6 +172,7 @@
       state.nextPageToken = null;
       const body = await request(cfg.endpoint);
       const rows = unwrapList(body, cfg.keys);
+      if (page === "students") { try { const pb=await request("/admin/payment-submissions"),pr=unwrapList(pb,["submissions","payments"]); state.cache.payments=pr; const parts=new Intl.DateTimeFormat("en-US-u-ca-ethiopic",{year:"numeric",month:"numeric"}).formatToParts(new Date()),ey=Number(parts.find(p=>p.type==="year")?.value),em=Number(parts.find(p=>p.type==="month")?.value); rows.forEach(st=>{const m=pr.filter(p=>String(p.studentId||"")===String(st.studentId||st.student_id||"")&&Number(p.billingYear||p.ethiopianYear)===ey&&Number(p.billingMonth||p.ethiopianMonth)===em);st.paymentStatus=m.some(p=>["VERIFIED","PAID"].includes(String(p.status).toUpperCase()))?"PAID":m.some(p=>String(p.status).toUpperCase()==="PENDING")?"PENDING":m.some(p=>String(p.status).toUpperCase()==="REJECTED")?"REJECTED":"UNPAID";}); } catch(err){console.warn("Payment status unavailable",err);} }
       state.nextPageToken = page === "students" ? (body.nextPageToken || body.data?.nextPageToken || null) : null;
       state.cache[page] = rows;
       if (page === "payments") { renderPayments(rows); loadPaymentAccounts(); }
@@ -226,7 +227,7 @@
     const reviewType = cfg.title === "Student applications" ? "application" : cfg.title === "Payment verification" ? "payment" : "";
     const actionHeader = reviewType || cfg.title === "Student records" ? "<th>Actions</th>" : "";
     body.innerHTML = tools + '<div class="table-wrap"><table><thead><tr>'+keys.map(k=>'<th>'+esc(k.label)+'</th>').join("")+actionHeader+'</tr></thead><tbody>'+rows.map(row=>{
-      const cells = keys.map(k=>'<td>'+((k.key==="status"||k.key==="is_active")?statusPill(row[k.key]):((k.key==="currentBelt"||k.key==="belt")?beltBadge(row[k.key]):esc(row[k.key])))+'</td>').join("");
+      const cells = keys.map(k=>'<td>'+((k.key==="status"||k.key==="is_active")?statusPill(row[k.key]):(k.key==="paymentStatus"?paymentPill(row[k.key]):((k.key==="currentBelt"||k.key==="belt")?beltBadge(row[k.key]):esc(row[k.key]))))+'</td>').join("");
       if (cfg.title === "Student records") {
         const studentId = row.studentId || row.student_id || row.id || row.uid;
         return "<tr>"+cells+'<td><div class="row-actions"><button class="outline-btn" data-student-profile="'+esc(studentId)+'">Full profile</button><button class="outline-btn" data-student-edit="'+esc(studentId)+'">Edit</button></div></td></tr>';
