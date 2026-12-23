@@ -114,9 +114,11 @@ The app must retrieve the active payment destination from the server-side academ
 - Keep this PR draft; do not deploy or merge until verification is complete.
 
 
-## Newly confirmed release blockers
+## Live Worker verification and next release gates
 
-- The live Worker has an R2 binding named `PAYMENT_EVIDENCE` backed by bucket `biruk-taekwondo-payment-evidence`.
-- The current Firestore submission parser copies only string multipart fields and drops the uploaded `File`; the Firestore submission handler then creates a payment document without writing the receipt to R2.
-- The Firestore route module currently has no matching admin payment-submission list, evidence retrieval, or decision handlers. The Android admin client expects `GET /admin/payment-submissions`, `GET /admin/payment-submissions/:id/evidence`, and `POST /admin/payment-submissions/:id/decision`.
-- Therefore the new Firestore student submission path is not yet a complete payment workflow. R2 receipt persistence and Firestore-backed admin review/evidence routes must be implemented and tested before enabling this feature.
+- Inspected the actual deployed Cloudflare Worker source (production version 1.11.1). The deployed implementation already writes student receipt files to the `PAYMENT_EVIDENCE` R2 bucket, stores receipt metadata in Firestore, exposes an ADMIN-only payment queue and evidence-download endpoint, and supports ADMIN-only approve/reject decisions.
+- The deployed Worker is a separately managed monolithic `worker.js`; the repository's `backend/cloudflare-worker/src/paymentRecipientFirestore.ts` is not the deployed entrypoint. Do not treat repository-only changes to that TypeScript module as production deployment.
+- Uploaded Cloudflare Worker version 233 (`f5841666-c8c8-4530-b040-547ddf75e6a4`) with `POST /student/payment-attempts`, CBE account validation, a server-side 30-minute expiry, receipt-to-attempt ownership/period checks, and idempotent submission IDs. Cloudflare accepted and compiled the version; it is not deployed to production.
+- The Android branch now calls the new endpoint and includes the attempt ID with receipt uploads. The Android Gradle build and tests have not yet been run.
+- Before production rollout: test the uploaded Worker version URL using a real student session and admin session; verify the configured CBE account; test expired/mismatched attempts, duplicate periods and retry behavior; build/test Android; and verify native student-photo retrieval plus admin photo upload/delete before changing Telegram photo ingestion.
+- Keep this PR draft and do not change the production deployment or Telegram webhook until the complete end-to-end checks pass.
