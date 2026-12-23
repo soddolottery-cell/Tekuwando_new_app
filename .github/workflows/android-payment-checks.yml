@@ -31,3 +31,14 @@ jobs:
           ./gradlew --no-daemon --stacktrace :app:assembleDebug
       - name: Run Android unit tests
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest
+
+  backend-payment-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Run backend payment tests
+        run: node --experimental-strip-types --test backend/cloudflare-worker/test/paymentRecipient.test.mjs
