@@ -11,7 +11,7 @@
       root.result && typeof root.result === "object" ? root.result : root;
   }
   function findToken(root) {
-    const candidates = [root, root?.data, root?.session, root?.result, root?.user, root?.admin, root?.data?.user, root?.data?.admin];
+    const candidates = [root, root?.data, root?.session, root?.result, root?.user, root?.admin, root?.student, root?.data?.user, root?.data?.admin, root?.data?.student, root?.session?.user, root?.result?.user];
     for (const obj of candidates) {
       if (!obj || typeof obj !== "object") continue;
       for (const key of ["idToken","token","accessToken","access_token","firebaseToken","jwt","sessionToken"]) {
@@ -21,7 +21,7 @@
     return "";
   }
   function findValue(root, keys, fallback = "") {
-    const objects = [root, root?.data, root?.session, root?.result, root?.user, root?.admin, root?.data?.user, root?.data?.admin];
+    const objects = [root, root?.data, root?.session, root?.result, root?.user, root?.admin, root?.student, root?.data?.user, root?.data?.admin, root?.data?.student, root?.session?.user, root?.result?.user];
     for (const obj of objects) for (const key of keys) if (obj && obj[key] != null && String(obj[key]).trim()) return String(obj[key]);
     return fallback;
   }
@@ -91,9 +91,11 @@
       const result = await request("/auth/login", { method: "POST", body: JSON.stringify({ email: $("email").value.trim(), password: $("password").value }) });
       const token = findToken(result);
       if (!token) throw new Error("Login response did not include an authentication token. Please contact the administrator.");
-      const role = findValue(result, ["role"], "STAFF").toUpperCase();
+      const role = findValue(result, ["role"], "").trim().toUpperCase().replace(/[ -]+/g, "_");
       const user = findValue(result, ["displayName","name","fullName","full_name","email"], $("email").value.trim());
+      if (!role) throw new Error("The server did not identify your account role. Sign-in is blocked for safety; ask the academy administrator to verify your staff account.");
       if (["STUDENT","PARENT","GUARDIAN"].includes(role)) throw new Error("This portal is for academy staff accounts only.");
+      if (role === "UNKNOWN") throw new Error("Your account role is not recognized. Ask the academy administrator to update your staff permissions.");
       state.token = token; state.role = role; state.user = user;
       sessionStorage.setItem("bw_token", token);
       sessionStorage.setItem("bw_user", user);
