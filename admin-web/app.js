@@ -665,7 +665,7 @@
   }
   async function loadOverview() {
     clearNotice();
-    $("metricStudents").textContent = "…"; $("metricApplications").textContent = "…"; $("metricPayments").textContent = "…"; $("metricStaff").textContent = "…";
+    ["metricStudents","metricActive","metricPaid","metricUnpaid","metricPending","metricUpgrades"].forEach(id=>{if($(id))$(id).textContent="…";});
     const jobs = [
       ["stats", "/admin/student-stats"],
       ["applications", "/admin/student-applications"],
@@ -688,17 +688,17 @@
     renderRecentBeltUpgrades();
     $("metricStudents").textContent = stats && Number.isFinite(Number(stats.totalStudents)) ? String(stats.totalStudents) : "—";
     const activeNow=stats?.statusCounts && Number.isFinite(Number(stats.statusCounts.ACTIVE)) ? Number(stats.statusCounts.ACTIVE) : null;
-    $("metricStaff").textContent = activeNow==null ? "—" : String(activeNow);
+    if($("metricActive"))$("metricActive").textContent = activeNow==null ? "—" : String(activeNow);
     const now=new Date(), paidThisMonth=(byKey.payments?.rows||[]).filter(x=>["PAID","VERIFIED"].includes(String(x.status||"").toUpperCase())&&(()=>{const d=new Date(x.verifiedAt||x.verified_at||x.submittedAt||x.createdAt||0);return !Number.isNaN(d.getTime())&&d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();})());
     const paidIds=new Set(paidThisMonth.map(x=>String(x.studentId||x.student_id||x.beneficiary_student_id||"")).filter(Boolean));
     if($("metricPaid"))$("metricPaid").textContent=byKey.payments?.rows?String(paidIds.size):"—";
     if($("metricUnpaid"))$("metricUnpaid").textContent=activeNow==null||!byKey.payments?.rows?"—":String(Math.max(0,activeNow-paidIds.size));
     if($("metricPending"))$("metricPending").textContent=byKey.payments?.rows?String(byKey.payments.rows.filter(x=>["PENDING","SUBMITTED"].includes(String(x.status||"").toUpperCase())).length):"—";
     if($("metricActive"))$("metricActive").textContent=activeNow==null?"—":String(activeNow);
-    $("metricApplications").textContent = byKey.applications?.rows ? byKey.applications.rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : "—";
-    $("metricPayments").textContent = byKey.payments?.rows ? byKey.payments.rows.filter(x=>["PENDING","SUBMITTED"].includes(String(x.status||"").toUpperCase())).length : "—";
+
+
     $("metricStudents").parentElement.querySelector("small").textContent = stats ? "Academy-wide total · server aggregate" : "Academy-wide total unavailable";
-    $("metricStaff").parentElement.querySelector("small").textContent = stats ? "Active student records" : "Active count unavailable";
+
     updateBadge(byKey.applications?.rows ? byKey.applications.rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : 0);
     $("attentionList").innerHTML = [
       {key:"applications",label:"Applications to review",detail:"Student registration requests"},
