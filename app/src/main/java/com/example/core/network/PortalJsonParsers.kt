@@ -593,6 +593,8 @@ object PortalJsonParsers {
         val base64 = Base64.encodeToString(req.fileBytes, Base64.NO_WRAP)
         val monthName = ethiopianMonthName(req.ethiopianMonth)
         return JSONObject().apply {
+            put("paymentAttemptId", req.paymentAttemptId.trim())
+            put("attemptId", req.paymentAttemptId.trim())
             put("bankReference", req.bankReference.trim())
             put("referenceNumber", req.bankReference.trim())
             put("reference", req.bankReference.trim())
