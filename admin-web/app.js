@@ -194,20 +194,57 @@
       const status = String(row.status || "PENDING").toUpperCase();
       const id = reviewType === "application" ? (row.applicationId || row.id) : (row.submissionId || row.id);
       const pending = status === "PENDING" || status === "SUBMITTED";
-      const actions = pending && id ? '<td><div class="row-actions"><button class="outline-btn" data-review="'+reviewType+'" data-decision="approve" data-id="'+esc(id)+'">Approve</button><button class="outline-btn" data-review="'+reviewType+'" data-decision="reject" data-id="'+esc(id)+'">Reject</button></div></td>' : '<td><span class="subtle">Reviewed</span></td>';
+      const evidence = reviewType === "payment" && id ? '<button class="outline-btn" data-evidence="'+esc(id)+'">View evidence</button>' : "";
+      const actions = pending && id ? '<td><div class="row-actions">'+evidence+'<button class="outline-btn" data-review="'+reviewType+'" data-decision="approve" data-id="'+esc(id)+'">Approve</button><button class="outline-btn" data-review="'+reviewType+'" data-decision="reject" data-id="'+esc(id)+'">Reject</button></div></td>' : '<td><div class="row-actions">'+evidence+'<span class="subtle">Reviewed</span></div></td>';
       return "<tr>"+cells+actions+"</tr>";
     }).join("")+'</tbody></table></div>';
+    body.querySelectorAll("[data-evidence]").forEach(button => button.addEventListener("click", async () => {
+      const id = button.dataset.evidence;
+      const preview = window.open("about:blank","_blank");
+      if (!preview) { showNotice("Allow pop-ups to open payment evidence.",true); return; }
+      button.disabled = true;
+      try {
+        const response = await fetch(API_BASE+"/admin/payment-submissions/"+encodeURIComponent(id)+"/evidence",{headers:{Authorization:"Bearer "+state.token}});
+        if (!response.ok) {
+          let message = "Unable to retrieve payment evidence ("+response.status+").";
+          try { const data = await response.json(); message = data.error || message; } catch {}
+          throw new Error(message);
+        }
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        preview.location.href = objectUrl;
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl),60000);
+      } catch (error) {
+        preview.close();
+        showNotice(error.message || "Unable to open payment evidence.",true);
+      } finally { button.disabled = false; }
+    }));
     body.querySelectorAll("[data-review]").forEach(button => button.addEventListener("click", async () => {
       const kind = button.dataset.review, decision = button.dataset.decision, id = button.dataset.id;
       const approve = decision === "approve";
       const noun = kind === "application" ? "student application" : "payment submission";
+      if (!approve && kind === "application") {
+        const reason = window.prompt("Enter the reason for rejecting this application (optional):");
+        if (reason === null) return;
+        if (reason.length > 300) { showNotice("Rejection reason must be 300 characters or fewer.",true); return; }
+        button.disabled = true;
+        try {
+          await request("/admin/student-applications/"+encodeURIComponent(id)+"/reject",{method:"POST",body:JSON.stringify({reason})});
+          showNotice("Application rejected.");
+          await loadPage(page);
+        } catch (error) { showNotice(error.message || "The review action failed.",true); button.disabled = false; }
+        return;
+      }
+      const note = !approve ? window.prompt("Enter the payment rejection note (optional):") : "";
+      if (note === null) return;
+      if (note.length > 300) { showNotice("Review note must be 300 characters or fewer.",true); return; }
       if (!window.confirm((approve ? "Approve this " : "Reject this ") + noun + "?")) return;
-      const route = kind === "application" ? "/admin/student-applications/"+encodeURIComponent(id)+"/"+(approve?"approve":"reject") : "/admin/payment-submissions/"+encodeURIComponent(id)+"/decision";
-      const payload = kind === "application" ? (approve ? undefined : JSON.stringify({reason:"Rejected by academy administrator"})) : JSON.stringify({decision:approve?"APPROVE":"REJECT",note:"Reviewed by academy administrator"});
+      const route = kind === "application" ? "/admin/student-applications/"+encodeURIComponent(id)+"/approve" : "/admin/payment-submissions/"+encodeURIComponent(id)+"/decision";
+      const payload = kind === "application" ? undefined : JSON.stringify({decision:approve?"APPROVE":"REJECT",note});
       button.disabled = true;
       try {
         await request(route,{method:"POST",...(payload ? {body:payload} : {})});
-        showNotice(kind === "application" ? (approve ? "Application approved. A student ID was created." : "Application rejected.") : (approve ? "Payment verified." : "Payment rejected."));
+        showNotice(kind === "application" ? "Application approved. A student ID was created." : (approve ? "Payment verified." : "Payment rejected."));
         await loadPage(page);
       } catch (error) {
         showNotice(error.message || "The review action failed.",true);
