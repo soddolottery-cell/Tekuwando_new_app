@@ -303,6 +303,19 @@ async function resolveBankSettingsFromFirestore(
   };
 }
 
+const REQUIRED_CBE_ACCOUNT_NUMBER = '100022659078';
+const REQUIRED_CBE_ACCOUNT_HOLDER = 'Biruk World Taekwondo Academy';
+
+function isRequiredCbeDestination(settings: Awaited<ReturnType<typeof resolveBankSettingsFromFirestore>>): boolean {
+  return settings.activeAccounts.some((account) => {
+    const bank = account.bankName.trim().toLowerCase();
+    return account.isActive &&
+      (bank === 'cbe' || bank.includes('commercial bank of ethiopia')) &&
+      account.accountNumber.replace(/\\s+/g, '') === REQUIRED_CBE_ACCOUNT_NUMBER &&
+      account.accountHolder.trim().toLowerCase() === REQUIRED_CBE_ACCOUNT_HOLDER.toLowerCase();
+  });
+}
+
 async function findActivePeriodSubmission(
   firestore: FirestoreQueryExecutor,
   studentId: string,
@@ -352,17 +365,19 @@ export async function handleFirestorePaymentRecipientRoutes(
       return jsonResponse({ success: false, error: 'Authentication token required' }, 401);
     }
     const settings = await resolveBankSettingsFromFirestore(firestore);
+    const cbeConfigured = isRequiredCbeDestination(settings);
     return jsonResponse({
       success: true,
+      paymentConfigurationValid: cbeConfigured,
+      paymentConfigurationMessage: cbeConfigured ? '' : 'Academy CBE payment details are not configured correctly. Please contact the academy.',
       currentMonthlyFee: settings.currentFee,
       currentFee: settings.currentFee,
       currency: settings.currency,
-      bankName: settings.bankName,
-      bankAccountNumber: settings.bankAccountNumber,
-      bankAccountHolder: settings.bankAccountHolder,
-      accounts: settings.activeAccounts,
-      activeAccounts: settings.activeAccounts,
-      settings,
+      bankName: cbeConfigured ? 'Commercial Bank of Ethiopia (CBE)' : '',
+      bankAccountNumber: cbeConfigured ? REQUIRED_CBE_ACCOUNT_NUMBER : '',
+      bankAccountHolder: cbeConfigured ? REQUIRED_CBE_ACCOUNT_HOLDER : '',
+      accounts: cbeConfigured ? settings.activeAccounts.filter((a) => a.accountNumber.replace(/\\s+/g, '') === REQUIRED_CBE_ACCOUNT_NUMBER) : [],
+      activeAccounts: cbeConfigured ? settings.activeAccounts.filter((a) => a.accountNumber.replace(/\\s+/g, '') === REQUIRED_CBE_ACCOUNT_NUMBER) : [],
     });
   }
 
@@ -589,6 +604,11 @@ export async function handleFirestorePaymentRecipientRoutes(
       return jsonResponse({ success: false, code: 'DUPLICATE_PERIOD_PAYMENT',
         error: status === 'PAID' ? 'This billing period is already paid.' : 'A payment receipt is already awaiting verification.' }, 409);
     }
+    const bankSettings = await resolveBankSettingsFromFirestore(firestore);
+    if (!isRequiredCbeDestination(bankSettings)) {
+      return jsonResponse({ success: false, code: 'CBE_PAYMENT_CONFIGURATION_INVALID',
+        error: 'Academy CBE payment details are not configured correctly. No payment attempt was created.' }, 503);
+    }
     const now = Date.now();
     const attemptId = crypto.randomUUID();
     const createdAt = new Date(now).toISOString();
@@ -598,6 +618,8 @@ export async function handleFirestorePaymentRecipientRoutes(
       id: attemptId, attemptId, payerStudentId: auth.studentId.trim(),
       beneficiaryStudentId: resolvedId, ethiopianMonth: ethMonth, ethiopianYear: ethYear,
       amount: fee.monthlyFee, currency: fee.currency, status: 'open',
+      paymentProvider: 'CBE', paymentAccountNumber: REQUIRED_CBE_ACCOUNT_NUMBER,
+      paymentAccountName: REQUIRED_CBE_ACCOUNT_HOLDER,
       createdAt, expiresAt, createdAtEpochMs: now, expiresAtEpochMs: now + 30 * 60 * 1000,
     };
     await firestore.createDocument('paymentAttempts', attemptId, attempt);
