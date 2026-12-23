@@ -117,6 +117,26 @@
       </form>
     </div>
   </section>
+  <section id="studentEditDialog" class="record-dialog hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="studentEditTitle">
+    <div class="record-dialog-card student-form-card">
+      <div class="record-dialog-head"><div><p class="eyebrow">STUDENT MANAGEMENT</p><h2 id="studentEditTitle">Edit student information</h2></div><button id="studentEditClose" class="outline-btn" type="button">Close</button></div>
+      <form id="studentEditForm" novalidate>
+        <div class="student-form-grid">
+          <div class="form-field"><label for="editStudentId">Student ID — cannot be changed</label><input id="editStudentId" readonly aria-readonly="true"></div>
+          <div class="form-field"><label for="editStudentName">Full name *</label><input id="editStudentName" maxlength="100" required></div>
+          <div class="form-field"><label for="editStudentPhone">Phone *</label><input id="editStudentPhone" type="tel" inputmode="numeric" placeholder="09XXXXXXXX" maxlength="10" required></div>
+          <div class="form-field"><label for="editStudentGender">Gender *</label><select id="editStudentGender" required><option value="">Select gender</option><option value="MALE">Male</option><option value="FEMALE">Female</option><option value="OTHER">Other</option></select></div>
+          <div class="form-field"><label for="editStudentDob">Date of birth *</label><input id="editStudentDob" type="date" required></div>
+          <div class="form-field"><label for="editEmergencyContact">Emergency contact name</label><input id="editEmergencyContact" maxlength="100"></div>
+          <div class="form-field"><label for="editEmergencyPhone">Emergency phone</label><input id="editEmergencyPhone" type="tel" inputmode="numeric" placeholder="09XXXXXXXX" maxlength="10"></div>
+          <div class="form-field"><label for="editStudentStatus">Status *</label><select id="editStudentStatus" required><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="SUSPENDED">Suspended</option></select></div>
+          <div class="form-field full-span"><label for="editStudentNotes">Notes</label><textarea id="editStudentNotes" rows="4" maxlength="500"></textarea></div>
+        </div>
+        <p id="studentEditError" class="form-error" role="alert"></p>
+        <div class="student-form-actions"><button id="studentEditSave" class="primary-btn compact" type="submit">Save changes</button><button id="studentEditCancel" class="outline-btn" type="button">Cancel</button></div>
+      </form>
+    </div>
+  </section>
   <script src="./app.js" defer></script>
 </body>
 </html>
