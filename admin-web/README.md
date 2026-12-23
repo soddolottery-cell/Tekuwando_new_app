@@ -30,6 +30,21 @@ This directory is the web frontend foundation for the academy management portal.
 
 The presence of a route in the Android client or repository does not prove that the current production Worker has it deployed. The UI must show an explicit unavailable/error state instead of fabricating data.
 
+## Production route verification
+The deployed Worker source currently confirms these portal operations:
+- `POST /auth/login`
+- `GET /students?limit=100&pageToken=...` (Firestore page-token pagination)
+- `GET /admin/student-applications`
+- `POST /admin/student-applications/:applicationId/approve`
+- `POST /admin/student-applications/:applicationId/reject`
+- `GET /admin/payment-submissions`
+- `GET /admin/payment-submissions/:submissionId/evidence`
+- `POST /admin/payment-submissions/:submissionId/decision`
+
+The student directory now follows the Worker `nextPageToken` and loads further pages on demand. Payment review exposes evidence through the authenticated evidence endpoint before the administrator decides. Rejection notes are collected from the administrator.
+
+The current deployed Worker source did not expose matching routes for the portal's attendance, exam, staff, schedule, or audit-log page endpoints during this inspection. Those navigation items remain hidden until their production routes and response contracts are confirmed. This avoids showing dead or speculative admin screens.
+
 ## Dashboard data policy
 A true academy-wide KPI dashboard needs a server-authoritative aggregate endpoint. The existing student list is paginated, so the browser must not calculate "total students" from one page. A future `GET /dashboard/summary` endpoint is a proposal only and must be reviewed against the deployed Worker and database before implementation.
 
