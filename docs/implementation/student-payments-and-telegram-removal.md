@@ -55,3 +55,26 @@ The app must retrieve the active payment destination from the server-side academ
 - Feature branch created.
 - No production deployment or data migration performed.
 - This document is a specification, not a claim that the feature is implemented.
+
+## Code audit findings (23 December 2026)
+
+### Android
+- The current payment proof dialog already uses Android's native photo picker (ActivityResultContracts.PickVisualMedia) and reads the selected receipt into app-managed bytes.
+- The payment submission request currently has no paymentAttemptId field.
+- The repository currently submits multipart payment evidence using the existing evidence endpoint; it does not first create a server-issued payment attempt.
+- The student portal retrieves the student's profile photo through the authenticated photo endpoint. This retrieval path should remain intact.
+
+### Cloudflare Worker / Firestore
+- The Firestore payment handler currently creates a paymentSubmissions document with status: pending.
+- It validates student identity, recipient activity, billing period and existing pending/paid submissions, but it does not check a payment-attempt ID or 30-minute expiry.
+- The Firestore query executor exposes document creation and optional update, but no transactional compare-and-set operation. A one-use attempt must therefore be designed with concurrency/idempotency in mind rather than assuming a read-then-write check is atomic.
+- The student bank-settings route reads existing active payment account records first. The configured CBE account must be verified in the live settings rather than duplicated in the database.
+
+### Cloudflare Worker / D1
+- A separate D1 payment-evidence route exists. The Worker chooses the Firestore handler only when a Firestore client exists and env.DB is absent; when D1 is configured, the D1 route is active.
+- The D1 route also creates pending submissions and has active-period duplicate protection. It needs a persisted payment-attempt table and equivalent expiry/ownership checks before the new flow can be considered complete.
+
+### Implementation gate
+- Do not remove the Telegram webhook/photo-ingestion code yet. Although the student app already retrieves photos natively, the repository still needs an authenticated Android-native photo upload path confirmed end-to-end, and existing admin photo management must be regression-tested first.
+- Do not hard-code the CBE account in the app. Verify the configured server-side payment account before enabling the student payment screen.
+- No production data, live account settings, secrets, webhook configuration, or deployment have been changed by this audit.
