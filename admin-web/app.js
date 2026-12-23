@@ -155,7 +155,7 @@
     if (page === "register") {openStudentRegistration();state.page="students";return;}
     if (page === "settings") {renderSettings();return;}
     if (page === "overview") {
-      $("pageContent").innerHTML = '<section class="welcome-row"><div><p class="eyebrow">ACADEMY OVERVIEW</p><h1>Good day, <span id="welcomeName"></span>.</h1><p class="muted">Latest information from your academy system.</p></div><button class="outline-btn" id="refreshButton">↻ &nbsp; Refresh data</button></section><div id="apiNotice" class="notice hidden" role="status"></div><section class="metric-grid" id="metricGrid"></section><section class="panel" id="distributionPanel"><div class="panel-heading"><div><p class="eyebrow">ACADEMY PROFILE</p><h2>Student distribution</h2></div><span class="subtle">Live student statistics</span></div><div id="distributionContent"><div class="loading-line"></div></div></section><section class="panel"><div class="panel-heading"><div><p class="eyebrow">OPERATIONS</p><h2>Needs your attention</h2></div></div><div id="attentionList" class="attention-list"></div></section>';
+      $("pageContent").innerHTML = "<section class=\"welcome-row\"><div><p class=\"eyebrow\">BIRUK WORLD TAEKWONDO</p><h1>Good day, <span id=\"welcomeName\"></span>.</h1><p class=\"muted\">Academy performance at a glance.</p></div><button class=\"outline-btn\" id=\"refreshButton\">↻ &nbsp; Refresh data</button></section><div id=\"apiNotice\" class=\"notice hidden\" role=\"status\"></div><section class=\"metric-grid dashboard-metrics\"><article class=\"metric-card\"><span class=\"metric-label\">Total students</span><strong id=\"metricStudents\">—</strong><small>All registered students</small></article><article class=\"metric-card\"><span class=\"metric-label\">Active</span><strong id=\"metricActive\">—</strong><small>Currently active</small></article><article class=\"metric-card\"><span class=\"metric-label\">Paid this month</span><strong id=\"metricPaid\">—</strong><small>Unique students with verified payments</small></article><article class=\"metric-card\"><span class=\"metric-label\">Unpaid</span><strong id=\"metricUnpaid\">—</strong><small>Estimated active less paid</small></article><article class=\"metric-card\"><span class=\"metric-label\">Pending payments</span><strong id=\"metricPending\">—</strong><small>Awaiting verification</small></article><article class=\"metric-card\"><span class=\"metric-label\">Recent belt upgrades</span><strong id=\"metricUpgrades\">—</strong><small>Available belt history records</small></article></section><div class=\"dashboard-grid\"><section class=\"panel\"><div class=\"panel-heading\"><div><p class=\"eyebrow\">COLLECTIONS</p><h2>Monthly income</h2></div><span class=\"subtle\">Recent six months · verified payments</span></div><div id=\"incomeChart\" class=\"income-chart\"><div class=\"loading-line\"></div></div></section><section class=\"panel\" id=\"distributionPanel\"><div class=\"panel-heading\"><div><p class=\"eyebrow\">ACADEMY PROFILE</p><h2>Students per belt</h2></div><span class=\"subtle\">Live student statistics</span></div><div id=\"distributionContent\"><div class=\"loading-line\"></div></div></section></div><section class=\"panel\"><div class=\"panel-heading\"><div><p class=\"eyebrow\">PROGRESSION</p><h2>Recent belt upgrades</h2></div></div><div id=\"recentBeltUpgrades\" class=\"recent-list\"><div class=\"loading-line\"></div></div></section><section class=\"panel\"><div class=\"panel-heading\"><div><p class=\"eyebrow\">OPERATIONS</p><h2>Needs your attention</h2></div></div><div id=\"attentionList\" class=\"attention-list\"><div class=\"loading-line\"></div></div></section>";
       $("welcomeName").textContent = state.user.split(" ")[0] || "team";
       $("refreshButton").addEventListener("click", loadOverview);
       loadOverview();
@@ -651,6 +651,18 @@
     const rows = (items,max) => items.map(item => '<div class="distribution-row"><span>'+esc(item.label)+'</span><div class="distribution-track" role="img" aria-label="'+esc(item.label)+': '+item.value+' students"><i style="width:'+Math.max(0,Math.min(100,item.value/max*100))+'%"></i></div><strong>'+item.value+'</strong></div>').join("");
     target.innerHTML = '<div class="distribution-grid"><div><h3>Gender</h3>'+rows(gender,maxGender)+'</div><div><h3>Belt level</h3>'+rows(belts,maxBelt)+'</div></div>';
   }
+  function renderIncomeChart(rows){
+    const target=$("incomeChart");if(!target)return;
+    const months=[];for(let i=5;i>=0;i--){const d=new Date();d.setMonth(d.getMonth()-i);months.push({key:d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),label:d.toLocaleDateString("en",{month:"short"}),value:0});}
+    rows.filter(x=>["PAID","VERIFIED"].includes(String(x.status||"").toUpperCase())).forEach(x=>{const raw=x.verifiedAt||x.verified_at||x.submittedAt||x.createdAt;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime()))return;const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),m=months.find(y=>y.key===key);if(m)m.value+=Number(x.amount||0);});
+    const max=Math.max(1,...months.map(x=>x.value));target.innerHTML=months.map(m=>'<div class="chart-bar"><div class="chart-bar-value">'+(m.value?Math.round(m.value).toLocaleString():"—")+'</div><div class="chart-bar-track"><i style="height:'+Math.max(3,m.value/max*100)+'%"></i></div><small>'+m.label+'</small></div>').join("");
+  }
+  function renderRecentBeltUpgrades(){
+    const target=$("recentBeltUpgrades");if(!target)return;
+    const rows=state.cache.students||[];const upgrades=rows.flatMap(s=>(Array.isArray(s.beltHistory)?s.beltHistory:[]).map(h=>({...h,studentName:s.name||s.fullName||s.studentId}))).sort((a,b)=>new Date(b.date||b.createdAt||0)-new Date(a.date||a.createdAt||0)).slice(0,5);
+    target.innerHTML=upgrades.length?upgrades.map(x=>'<div class="recent-row"><strong>'+esc(x.studentName)+'</strong><span>'+esc(x.oldBelt||"")+' → '+esc(x.newBelt||x.belt||"")+'</span><small>'+esc(x.date||x.createdAt||"")+'</small></div>').join(""):'<div class="compact-empty">Belt history is not available from the dashboard API yet.</div>';
+    const k=$("metricUpgrades");if(k)k.textContent=rows.length?String(rows.reduce((n,s)=>n+(Array.isArray(s.beltHistory)?s.beltHistory.length:0),0)):"—";
+  }
   async function loadOverview() {
     clearNotice();
     $("metricStudents").textContent = "…"; $("metricApplications").textContent = "…"; $("metricPayments").textContent = "…"; $("metricStaff").textContent = "…";
@@ -672,8 +684,17 @@
     const byKey = Object.fromEntries(results.map(x=>[x.key,x]));
     const stats = byKey.stats?.body;
     renderDistribution(stats);
+    renderIncomeChart(byKey.payments?.rows||[]);
+    renderRecentBeltUpgrades();
     $("metricStudents").textContent = stats && Number.isFinite(Number(stats.totalStudents)) ? String(stats.totalStudents) : "—";
-    $("metricStaff").textContent = stats?.statusCounts && Number.isFinite(Number(stats.statusCounts.ACTIVE)) ? String(stats.statusCounts.ACTIVE) : "—";
+    const activeNow=stats?.statusCounts && Number.isFinite(Number(stats.statusCounts.ACTIVE)) ? Number(stats.statusCounts.ACTIVE) : null;
+    $("metricStaff").textContent = activeNow==null ? "—" : String(activeNow);
+    const now=new Date(), paidThisMonth=(byKey.payments?.rows||[]).filter(x=>["PAID","VERIFIED"].includes(String(x.status||"").toUpperCase())&&(()=>{const d=new Date(x.verifiedAt||x.verified_at||x.submittedAt||x.createdAt||0);return !Number.isNaN(d.getTime())&&d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();})());
+    const paidIds=new Set(paidThisMonth.map(x=>String(x.studentId||x.student_id||x.beneficiary_student_id||"")).filter(Boolean));
+    if($("metricPaid"))$("metricPaid").textContent=byKey.payments?.rows?String(paidIds.size):"—";
+    if($("metricUnpaid"))$("metricUnpaid").textContent=activeNow==null||!byKey.payments?.rows?"—":String(Math.max(0,activeNow-paidIds.size));
+    if($("metricPending"))$("metricPending").textContent=byKey.payments?.rows?String(byKey.payments.rows.filter(x=>["PENDING","SUBMITTED"].includes(String(x.status||"").toUpperCase())).length):"—";
+    if($("metricActive"))$("metricActive").textContent=activeNow==null?"—":String(activeNow);
     $("metricApplications").textContent = byKey.applications?.rows ? byKey.applications.rows.filter(x=>String(x.status||"PENDING").toUpperCase()==="PENDING").length : "—";
     $("metricPayments").textContent = byKey.payments?.rows ? byKey.payments.rows.filter(x=>["PENDING","SUBMITTED"].includes(String(x.status||"").toUpperCase())).length : "—";
     $("metricStudents").parentElement.querySelector("small").textContent = stats ? "Academy-wide total · server aggregate" : "Academy-wide total unavailable";
