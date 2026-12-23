@@ -657,7 +657,7 @@
   function renderIncomeChart(rows){
     const target=$("incomeChart");if(!target)return;
     const months=[];for(let i=5;i>=0;i--){const d=new Date();d.setMonth(d.getMonth()-i);months.push({key:d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),label:d.toLocaleDateString("en",{month:"short"}),value:0});}
-    rows.filter(x=>["PAID","VERIFIED"].includes(String(x.status||"").toUpperCase())).forEach(x=>{const raw=x.verifiedAt||x.verified_at||x.submittedAt||x.createdAt;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime()))return;const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),m=months.find(y=>y.key===key);if(m)m.value+=Number(x.amount||0);});
+    rows.filter(x=>["PAID","VERIFIED"].includes(String(x.status||"").toUpperCase())).forEach(x=>{const raw=x.verifiedAt||x.verified_at||x.reviewedAt||x.reviewed_at;if(!raw)return;const d=new Date(raw);if(Number.isNaN(d.getTime()))return;const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"),m=months.find(y=>y.key===key);if(m)m.value+=Number(x.amount||0);});
     const max=Math.max(1,...months.map(x=>x.value));target.innerHTML=months.map(m=>'<div class="chart-bar"><div class="chart-bar-value">'+(m.value?Math.round(m.value).toLocaleString():"—")+'</div><div class="chart-bar-track"><i style="height:'+Math.max(3,m.value/max*100)+'%"></i></div><small>'+m.label+'</small></div>').join("");
   }
   function renderRecentBeltUpgrades(){
@@ -692,7 +692,7 @@
     $("metricStudents").textContent = stats && Number.isFinite(Number(stats.totalStudents)) ? String(stats.totalStudents) : "—";
     const activeNow=stats?.statusCounts && Number.isFinite(Number(stats.statusCounts.ACTIVE)) ? Number(stats.statusCounts.ACTIVE) : null;
     if($("metricActive"))$("metricActive").textContent = activeNow==null ? "—" : String(activeNow);
-    const now=new Date(), paidThisMonth=(byKey.payments?.rows||[]).filter(x=>["PAID","VERIFIED"].includes(String(x.status||"").toUpperCase())&&(()=>{const d=new Date(x.verifiedAt||x.verified_at||x.submittedAt||x.createdAt||0);return !Number.isNaN(d.getTime())&&d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();})());
+    const now=new Date(), ecParts=new Intl.DateTimeFormat("en-US-u-ca-ethiopic",{year:"numeric",month:"numeric"}).formatToParts(now),ecYear=Number(ecParts.find(p=>p.type==="year")?.value),ecMonth=Number(ecParts.find(p=>p.type==="month")?.value), paidThisMonth=(byKey.payments?.rows||[]).filter(x=>["PAID","VERIFIED"].includes(String(x.status||"").toUpperCase())&&Number(x.billingYear||x.ethiopianYear)===ecYear&&Number(x.billingMonth||x.ethiopianMonth)===ecMonth);
     const paidIds=new Set(paidThisMonth.map(x=>String(x.studentId||x.student_id||x.beneficiary_student_id||"")).filter(Boolean));
     if($("metricPaid"))$("metricPaid").textContent=byKey.payments?.rows?String(paidIds.size):"—";
     if($("metricUnpaid"))$("metricUnpaid").textContent=activeNow==null||!byKey.payments?.rows?"—":String(Math.max(0,activeNow-paidIds.size));
