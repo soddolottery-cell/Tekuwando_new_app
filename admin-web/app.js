@@ -61,8 +61,8 @@
     return '<span class="pill ' + cls + '">' + text.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])) + "</span>";
   }
   function esc(value) { return safe(value).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
-  // Backend reference currently documents admin-only authorization for /admin/* routes.
-  // Keep this portal conservative until the deployed Worker role matrix is verified.
+  // The deployed Worker v1.11.1 login handler accepts ADMIN, COACH,
+  // REGISTRATION_OFFICER and STUDENT_ADMIN; this full portal is ADMIN-only.
   const ROLE_PAGES = {
     // Production Worker v1.11.1 currently authorizes ADMIN, COACH,
     // REGISTRATION_OFFICER and STUDENT_ADMIN. The web portal currently
@@ -117,7 +117,7 @@
       if (!role) throw new Error("The server did not identify your account role. Sign-in is blocked for safety; ask the academy administrator to verify your staff account.");
       if (["STUDENT","PARENT","GUARDIAN"].includes(role)) throw new Error("This portal is for academy staff accounts only.");
       if (role === "UNKNOWN") throw new Error("Your account role is not recognized. Ask the academy administrator to update your staff permissions.");
-      if (!ROLE_PAGES[role]) throw new Error("This portal currently accepts administrator roles only. Your account does not have verified access to the admin web portal.");
+      if (!ROLE_PAGES[role]) throw new Error("This portal currently accepts the ADMIN role only. Your account does not have verified access to the admin web portal.");
       state.token = token; state.role = role; state.user = user;
       sessionStorage.setItem("bw_token", token);
       sessionStorage.setItem("bw_user", user);
